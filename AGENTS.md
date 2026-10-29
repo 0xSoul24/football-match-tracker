@@ -93,6 +93,16 @@ When in doubt, choose the cheaper option: a slower refresh, fewer requests, less
 ## Code rules
 
 - The runtime is not Node.js and not a browser: no `fs`, `path`, `process`, `document` or `window`. `console`, `fetch` with `Request`/`Response`/`Headers`/`URL`, timers, `localStorage`, `Date`, `JSON` and standard ECMAScript are available.
+- Found on the device (firmware 1.3.1, API 27.14.0); keep to these until the firmware changes:
+  - Running out of heap shows "JS heap overflow" and restarts the Bar. A response being read sits in the heap twice (body and text), so bound response sizes (`limit=` on ESPN) instead of trusting the heap.
+  - The interpreter is slow: about 0.1 ms per function call. `indexOf(s, from)` on a 100 KiB string costs about 50 ms whatever `from` is, and `exec` from `lastIndex` about 0.5 ms; walk large text in one native pass (`replace` with a callback, see `src/scan.ts`). Avoid closures and `sort` comparators in hot loops; use typed arrays (see `quantize` in `src/png.ts`).
+  - Timers run on wall time: work that holds the thread for 10 s makes a pending `display/draw` time out in `@shared/device` though the Bar answered it.
+  - Another app drawing at the same priority replaces this app's elements, and a BUSY session (priority 90) refuses draws with 409, with no notice when either ends. `src/screen.ts` resends the whole frame every 10 s for that.
+  - With none of the app's elements on screen, even between a clear and a draw, the Bar shows its own "Loading..." screen: draw first, clear removed ids after, and use a black element for "off" frames.
+  - `audio/play` wants stock sounds as `shared/sounds/<name>.snd`.
+  - `console.log` does not reach the device log; use `console.error`.
+  - After the app releases its last handle, the Bar stays on the launcher's Start/Setup page, and `apps/quit` still counts the app as running.
+- Testing on the device: `GET /api/screen?display=0` returns the front screen as base64 72×16 BGR; `POST /api/log_dump` then `GET /api/storage/read?path=/ext/log.txt` gives the log; `POST /api/input?key=up|down|ok|back` presses keys (`down` is an encoder delta of -1); `GET/PUT /api/apps/settings?app_id=…` reads and writes the settings. Over Wi-Fi, send the password as `X-API-Token`.
 - `localStorage` persists small values per app, but every `setItem` rewrites the whole store to flash. Keep values small and writes rare; use `@shared/settings` for user-visible settings.
 - `src/` is the app and the only folder the build scans. `shared/` holds app-level helpers imported as `@shared/*`. The entry point must stay named `main.ts` or `main.js`.
 - TypeScript is strict when the app is written in `.ts`; run `bun run typecheck`. The entry point may be plain JavaScript (`src/main.js`) instead.

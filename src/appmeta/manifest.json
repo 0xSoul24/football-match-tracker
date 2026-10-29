@@ -3,7 +3,8 @@
   "id": "app.0xsoul.match-tracker",
   "name": "Match Tracker",
   "version": "0.1.0",
-  "api_version": "27.12.0",
+  "api_version": "27.14.0",
   "description": "Follows your team's matches live on the BUSY Bar. The score, match clock and events appear on the Bar itself, so you don't need your phone open on a second screen.",
-  "author": "0xSoul"
+  "author": "0xSoul",
+  "heap_size_kib": 384
 }

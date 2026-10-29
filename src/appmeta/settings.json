@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "version": 1,
+  "fields": {
+    "teams": {
+      "type": "string",
+      "label": "Teams",
+      "description": "Only show matches with these teams, comma-separated: abbreviations or parts of names, e.g. ARS, Real Madrid. Empty shows every match of the leagues.",
+      "default": "",
+      "max_length": 128
+    },
+    "leagues": {
+      "type": "string",
+      "label": "Leagues",
+      "description": "Up to three ESPN league slugs, comma-separated: eng.1, esp.1, ita.1, ger.1, fra.1, usa.1, uefa.champions, uefa.europa, fifa.world... 'all' is too large for the Bar.",
+      "default": "eng.1",
+      "max_length": 96
+    },
+    "days": {
+      "type": "integer",
+      "label": "Past days",
+      "description": "Also show results from the last N days when nothing is live.",
+      "default": 0,
+      "min": 0,
+      "max": 7,
+      "step": 1
+    },
+    "max": {
+      "type": "integer",
+      "label": "Matches to rotate",
+      "description": "How many upcoming or finished matches to rotate through when nothing is live.",
+      "default": 3,
+      "min": 1,
+      "max": 5,
+      "step": 1
+    },
+    "rotate": {
+      "type": "integer",
+      "label": "Seconds per match",
+      "description": "How long each match stays on screen when several are shown.",
+      "default": 8,
+      "min": 3,
+      "max": 60,
+      "step": 1
+    },
+    "poll": {
+      "type": "integer",
+      "label": "Refresh (seconds)",
+      "description": "Seconds between score refreshes while a match is live or about to start; otherwise every 5 minutes.",
+      "default": 30,
+      "min": 15,
+      "max": 300,
+      "step": 5
+    },
+    "yellow_alerts": {
+      "type": "boolean",
+      "label": "Yellow card alerts",
+      "description": "Interrupt the scoreboard for yellow cards. Off leaves just the mark.",
+      "default": true
+    },
+    "sound": {
+      "type": "boolean",
+      "label": "Sound",
+      "description": "Play one of the Bar's stock sounds with each alert.",
+      "default": true
+    },
+    "alerts_only": {
+      "type": "boolean",
+      "label": "Alerts only",
+      "description": "Keep the screen black and light it only for goals and cards. A match picked with the wheel still shows.",
+      "default": false
+    },
+    "demo": {
+      "type": "boolean",
+      "label": "Demo",
+      "description": "Two simulated matches, one match minute per second, instead of live data.",
+      "default": false
+    }
+  }
+}
