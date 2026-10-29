@@ -17,6 +17,8 @@ const APP = manifest.id;
 const TICK_MS = 1000;
 /** Without a live match or a kick-off soon, the scoreboard is fetched this rarely. */
 const IDLE_POLL_MS = 5 * 60_000;
+/** Leagues followed at most: each costs a request and about 4 s of the Bar's time per refresh. */
+const MAX_LEAGUES = 6;
 /** A kick-off this close counts as soon. */
 const SOON_MS = 15 * 60_000;
 const MAX_BACKOFF_MS = 10 * 60_000;
@@ -85,7 +87,7 @@ function config(values: SettingsValues | null): Config {
   const v = values ?? {};
   const days = int(v.days, 0, 0, 7);
   // "all" is every league at once: a 700 KiB scoreboard, more than the heap holds.
-  const leagues = list(v.leagues, "eng.1").filter((l) => l !== "all" && /^[a-z0-9._-]+$/.test(l)).slice(0, 3);
+  const leagues = list(v.leagues, "eng.1").filter((l) => l !== "all" && /^[a-z0-9._-]+$/.test(l)).slice(0, MAX_LEAGUES);
   return {
     teams: list(v.teams, ""),
     leagues: leagues.length > 0 ? leagues : ["eng.1"],
@@ -156,6 +158,8 @@ function main(): void {
   let notice = "Loading...";
   /** Finished matches of earlier days, by "league/YYYYMMDD": they do not change. */
   const past = new Map<string, Match[]>();
+  /** Today's followed matches per league, and when they were fetched. */
+  const today = new Map<string, { at: number; matches: Match[] }>();
   /** Per kind, match id -> events already announced. */
   const seen: Record<Kind, Map<string, number>> = { goal: new Map(), red: new Map(), yellow: new Map() };
   let failures = 0;
@@ -325,8 +329,17 @@ function main(): void {
     const out: Match[] = [];
     const wantedKeys = new Set<string>();
     for (const league of c.leagues) {
-      // One league at a time: each scoreboard's text is freed before the next is fetched.
-      out.push(...(await fetchLeague(league, null, keep)));
+      // While a match is on, only leagues with one live or about to start are fetched each poll;
+      // the others every IDLE_POLL_MS, as when nothing is on. Fetching and reading a scoreboard
+      // keeps the Bar busy for about 4 s.
+      let current = today.get(league);
+      const active = current?.matches.some((m) => m.state === "in" || (m.state === "pre" && m.kickoff - now < SOON_MS));
+      if (!current || active || now - current.at >= IDLE_POLL_MS * 0.9) {
+        // One league at a time: each scoreboard's text is freed before the next is fetched.
+        current = { at: now, matches: await fetchLeague(league, null, keep) };
+        today.set(league, current);
+      }
+      out.push(...current.matches);
       for (let n = 1; n <= c.days; n++) {
         const key = `${league}/${dayKey(now - n * 86_400_000, clock.offset)}`;
         wantedKeys.add(key);

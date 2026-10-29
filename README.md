@@ -20,12 +20,12 @@ Data comes from ESPN's public scoreboard API (`site.api.espn.com`); team logos c
 
 | Setting | Default | |
 | --- | --- | --- |
-| Teams | empty | comma-separated abbreviations or parts of names, e.g. `ARS, Real Madrid`; empty shows every match |
-| Leagues | `eng.1` | up to three ESPN slugs: `eng.1`, `esp.1`, `ita.1`, `ger.1`, `fra.1`, `uefa.champions`, `fifa.world`, … |
+| Teams | empty | comma-separated abbreviations or parts of ESPN's names, e.g. `ARS, Real Madrid, Czechia`; empty shows every match |
+| Leagues | `eng.1` | up to six ESPN slugs: `eng.1`, `esp.1`, `ita.1`, `ger.1`, `fra.1`, `uefa.champions`, `uefa.nations`, `fifa.world`, … |
 | Past days | 0 | also show results from the last N days (0–7) |
 | Matches to rotate | 3 | upcoming or finished matches to rotate through (1–5) |
 | Seconds per match | 8 | rotation time when several matches are shown |
-| Refresh | 30 s | while a match is live or kicks off within 15 minutes; otherwise every 5 minutes |
+| Refresh | 30 s | for leagues with a match live or kicking off within 15 minutes; the others every 5 minutes |
 | Yellow card alerts | on | off leaves just the mark on the scoreboard |
 | Sound | on | a stock sound with each alert |
 | Alerts only | off | the screen stays black and lights up only for alerts |

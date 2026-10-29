@@ -12,7 +12,7 @@
     "leagues": {
       "type": "string",
       "label": "Leagues",
-      "description": "Up to three ESPN league slugs, comma-separated: eng.1, esp.1, ita.1, ger.1, fra.1, usa.1, uefa.champions, uefa.europa, fifa.world... 'all' is too large for the Bar.",
+      "description": "Up to six ESPN league slugs, comma-separated: eng.1, esp.1, ita.1, ger.1, fra.1, usa.1, uefa.champions, uefa.europa, fifa.world... 'all' is too large for the Bar.",
       "default": "eng.1",
       "max_length": 96
     },

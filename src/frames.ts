@@ -86,6 +86,20 @@ function resultLabel(m: Match, clock: Clock): string {
   return `${m.clock} ${k.getUTCDate()}/${k.getUTCMonth() + 1}`;
 }
 
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** '15:00' today, 'Sat 15:00' within the week, '12/11 20:45' after; 37 px at most in the small font. */
+function kickoffLabel(m: Match, clock: Clock): string {
+  const k = local(m.kickoff, clock);
+  const t = local(clock.now, clock);
+  const time = `${pad(k.getUTCHours())}:${pad(k.getUTCMinutes())}`;
+  const days = Math.round((Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate()) -
+    Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate())) / 86_400_000);
+  if (days <= 0) return time;
+  if (days < 7) return `${WEEKDAYS[k.getUTCDay()]} ${time}`;
+  return `${k.getUTCDate()}/${k.getUTCMonth() + 1} ${time}`;
+}
+
 /** Yellow cards of `team`, without players later sent off: they show only the red. */
 export function liveYellows(m: Match, team: string): MatchEvent[] {
   const sentOff = new Set(m.reds.filter((c) => c.team === team).map((c) => player(c.label)).filter((p) => p !== ""));
@@ -109,11 +123,9 @@ export function scoreboard(m: Match, crest: (team: Team) => string, clock: Clock
     { id: "away", type: "xpmbitmap", x: W - CREST, y: 0, data: crest(m.away) },
   ];
   if (m.state === "pre") {
-    const k = local(m.kickoff, clock);
     elements.push(
       text("score", `${m.home.abbr} v ${m.away.abbr}`, 36, 1, "top_mid", "small", WHITE),
-      text("st", status ?? `${pad(k.getUTCHours())}:${pad(k.getUTCMinutes())}`, 36, 16, "bottom_mid", "small",
-        status ? WHITE : GREY),
+      text("st", status ?? kickoffLabel(m, clock), 36, 16, "bottom_mid", "small", status ? WHITE : GREY),
     );
     return elements;
   }
