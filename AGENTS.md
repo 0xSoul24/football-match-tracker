@@ -99,7 +99,7 @@ When in doubt, choose the cheaper option: a slower refresh, fewer requests, less
   - Timers run on wall time: work that holds the thread for 10 s makes a pending `display/draw` time out in `@shared/device` though the Bar answered it.
   - Another app drawing at the same priority replaces this app's elements, and a BUSY session (priority 90) refuses draws with 409, with no notice when either ends. `src/screen.ts` resends the whole frame every 10 s for that.
   - With none of the app's elements on screen, even between a clear and a draw, the Bar shows its own "Loading..." screen: draw first, clear removed ids after, and use a black element for "off" frames.
-  - `audio/play` wants stock sounds as `shared/sounds/<name>.snd`.
+  - `audio/play` wants stock sounds as `shared/sounds/<name>.snd`, and an app's own as `path: "sounds/<name>.snd"` (installed under `/ext/user_assets/<id>/`). A `.snd` is headerless 16-bit mono PCM at 44.1 kHz; `bun run sounds` regenerates the app's.
   - `console.log` does not reach the device log; use `console.error`.
   - After the app releases its last handle, the Bar stays on the launcher's Start/Setup page, and `apps/quit` still counts the app as running.
 - Testing on the device: `GET /api/screen?display=0` returns the front screen as base64 72×16 BGR; `POST /api/log_dump` then `GET /api/storage/read?path=/ext/log.txt` gives the log; `POST /api/input?key=up|down|ok|back` presses keys (`down` is an encoder delta of -1); `GET/PUT /api/apps/settings?app_id=…` reads and writes the settings. Over Wi-Fi, send the password as `X-API-Token`.

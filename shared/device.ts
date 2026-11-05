@@ -48,12 +48,17 @@ async function call<T>(method: string, path: string, query?: Record<string, stri
     }
     if (!response.ok) {
       const reason = (data as { error?: string } | undefined)?.error ?? `HTTP ${response.status}`;
-      throw new Error(`${method} ${path}: ${reason}`);
+      throw Object.assign(new Error(`${method} ${path}: ${reason}`), { status: response.status });
     }
     return data as T;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** The HTTP status of a failed device request, or undefined when it never got an answer. */
+export function httpStatus(err: unknown): number | undefined {
+  return (err as { status?: number } | null)?.status;
 }
 
 /** Shared device client. */

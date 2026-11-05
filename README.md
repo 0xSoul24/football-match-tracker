@@ -6,15 +6,24 @@ A JavaScript app for the BUSY Bar, generated from the BUSY JS app template. It i
 
 ## What it shows
 
-Team crests on both sides, the score in the middle (alternating every 2 seconds with the team codes, e.g. `BAR-RMA`), and the match minute with a blinking live dot underneath. Red cards show as small red marks next to a team's crest, yellow cards as thinner yellow marks below them (up to 5 per team); a player sent off for a second yellow shows only the red.
+Team crests on both sides, the score in the middle (alternating every 2 seconds with the team codes, e.g. `BAR-RMA`), and the match minute with a blinking live dot underneath. Next to each crest, a red mark for red cards and a yellow mark below it for yellow cards, with the count beside the mark when there is more than one; a player sent off for a second yellow counts only as a red.
 
-When a goal goes in, the screen flashes GOAL! in the scoring team's colour, scrolls the scorer's name, then shows the scoreboard for 4 seconds: the team codes, then the new score. Red and yellow cards get a short blinking alert with the player's name. Alerts from several matches play in the order they happened; in AUTO each starts with the match (`NOR-DEN  DEN  R. Kristensen 38'`), for the match picked with the wheel just the team (`DEN  R. Kristensen 38'`).
+When something happens, the scoreboard is interrupted, the speaker plays a sound and the status LED blinks:
+
+| Event | Screen | Sound | LED |
+| --- | --- | --- | --- |
+| Goal | GOAL! flashes in the scoring team's colour, the scorer scrolls by, then the scoreboard for 4 s: the team codes, then the new score | short fanfare | team colour |
+| Red card | blinking red card and the player's name | whistle, short-long | red |
+| Yellow card | shorter blinking yellow card and the name | one whistle blast | yellow |
+| Substitution | green and red arrows and `Liaigre for Baquerizo 45'` (player on, then player off) | soft chime | green |
+
+Alerts from several matches play in the order they happened; in AUTO each starts with the match (`NOR-DEN  DEN  R. Kristensen 38'`), for the match picked with the wheel just the team (`DEN  R. Kristensen 38'`). One team's subs within a minute of each other share one alert (`Ibanez for Suarez, Manas for Rebbach 55'`); new subs wait one refresh in case ESPN lists the rest of that change a moment later.
 
 Live matches come first, rotating when several are on. If nothing is live, the next kick-offs, then the most recent results; results from earlier days show their date, e.g. `FT 20/9`.
 
 **Controls.** Turn the wheel to browse `AUTO` and each followed match (its position, e.g. `2/3`, shows where the minute usually is) and press OK to pick it. A picked match stays on screen, even in alerts-only mode; `AUTO` goes back to rotating. Browsing gives up after 8 seconds. BACK skips the alerts playing, then leaves browsing, then quits.
 
-Data comes from ESPN's public scoreboard API (`site.api.espn.com`); team logos come from ESPN's image resizer at 16×16.
+Data comes from ESPN's public APIs: the scoreboard (`site.api.espn.com`) for scores, goals and cards, match rosters and athletes (`sports.core.api.espn.com`) for subs; team logos come from ESPN's image resizer at 16×16.
 
 ### Settings
 
@@ -27,21 +36,27 @@ Data comes from ESPN's public scoreboard API (`site.api.espn.com`); team logos c
 | Seconds per match | 8 | rotation time when several matches are shown |
 | Refresh | 30 s | for leagues with a match live or kicking off within 15 minutes; the others every 5 minutes |
 | Yellow card alerts | on | off leaves just the mark on the scoreboard |
-| Sound | on | a stock sound with each alert |
+| Substitutions | `auto` | `on`, `off`, or `auto`: on when Teams is set, since each match on costs two extra ESPN requests per refresh |
+| Sound | on | play a sound with each alert |
 | Alerts only | off | the screen stays black and lights up only for alerts |
-| Demo | off | two simulated matches, one match minute per second |
+| Demo | off | two simulated matches, one match minute per second; the second kicks off 20 s after the first, the first has a goal at 4', a yellow at 9', a red at 17', another yellow at 31' and a sub at 60' |
+| Date | empty | show one day instead of today, as `YYYYMMDD` |
+| Replay | off | play back the first finished match found, with Date, Teams and Leagues to choose it: two ticks before kick-off, then 10 match minutes a second, with shorter alerts |
+| Priority | 50 | draw priority, 1–100. Built-in apps run at 10 and a BUSY session at 90, so by default the scores give way to a session and come back after it |
 
 ### Differences from football.py
 
-The Bar's firmware shapes a few choices:
+The screen, alerts, sounds, wheel, demo and replay work as in `football.py`. The Bar's firmware shapes a few choices:
 
 - **No `all` league.** The worldwide scoreboard is about 700 KiB of JSON, more than the app heap can hold. Pick the leagues instead. Each scoreboard is read whole with `text()` and walked one match at a time (`src/scan.ts`), so only one match's objects exist at once.
 - **At most 10 matches per league and day.** While a response is read, its body and its text are both in the heap, and running out of heap restarts the whole Bar. ESPN has no paging, so each request asks for `limit=10` (about 145 KiB at most). The heap is 384 KiB: on the Bar, a 100 KiB matchday overflowed 128 and 192 KiB.
-- **No substitutions.** They only come from ESPN's per-match summary, about 400 KiB.
+- **Subs come from rosters.** ESPN's per-match summary is about 400 KiB, so `src/subs.ts` reads each team's roster (16 KiB) and looks the names up (5 KiB per player). Only subs made while the app watches a match are looked up; a replay looks up all of them when it starts, which takes a few seconds per sub.
 - **Crests are XPM bitmaps.** Logos arrive at runtime, and apps cannot upload assets, so they are fetched at 16×16, decoded on the Bar (`src/png.ts`, from vane-busybar) and sent inline. Decoding takes about 1.2 s per crest on the Bar, so decoded crests are cached in `localStorage`; a striped shield in the team's colours stands in until a logo arrives.
-- **Stock sounds.** The generated fanfare and whistles are replaced by the Bar's own sounds in `shared/sounds/`: `calendar_event_starts` (goal), `calendar_reminder_ends` (red) and `volume_change` (yellow). If playing fails once, sound turns itself off.
+- **Sounds are packaged.** The same notes as `football.py`, generated once by `bun run sounds` (`tools/sounds.mjs`) into `src/sounds/`. If playing fails once, sound turns itself off.
 - **No body readers.** The firmware reboots the Bar when an app is quit while a reader's `read()` is pending, so responses are read with `text()` / `arrayBuffer()`.
-- `--date`, `--replay`, `--host`, `--token` and `--priority` have no equivalent: the app runs on the Bar and draws at priority 50.
+- **Kick-offs on other days show the day**, e.g. `Sat 15:00` or `12/11 20:45`, since ESPN's scoreboard can list the next matchday.
+- **BACK quits**, in place of Ctrl+C.
+- **Failed requests back off** until the next refresh instead of retrying at once, and there is no terminal log. `--host` and `--token` have no equivalent: the app runs on the Bar.
 
 ## Getting started
 

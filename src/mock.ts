@@ -1,6 +1,6 @@
 /**
  * Two fictional matches for the demo setting, one simulated minute per real second: the second
- * kicks off 20 s after the first. Goals, cards and full time all come by within two minutes.
+ * kicks off 20 s after the first. Goals, cards, a sub and full time all come by within two minutes.
  */
 
 import type { Match, MatchEvent, MatchState, Team } from "./espn";
@@ -15,8 +15,8 @@ const TEAMS: Team[] = [
 
 /** Per match: goals as [minute, team index 0 home / 1 away, scorer]. */
 const PLAN: [number, number, string][][] = [
-  [[4, 0, "Okafor"], [38, 1, "Lindqvist"], [71, 0, "Moreno"]],
-  [[23, 1, "Tanaka"], [80, 0, "Dubois"]],
+  [[4, 0, "Dubois"], [44, 0, "Moreno"], [53, 0, "Dubois"]],
+  [[49, 0, "Lindqvist"], [67, 0, "Kowalski"]],
 ];
 
 export class MockSource {
@@ -48,9 +48,12 @@ export class MockSource {
         state,
         clock,
         kickoff: this.t0 + i * 20_000,
+        league: "",
         goals: scored,
         reds: i === 0 ? upTo([{ team: h.id, label: "Kowalski 17'" }]) : [],
         yellows: i === 0 ? upTo([{ team: h.id, label: "Kowalski 9'" }, { team: a.id, label: "Moreno 31'" }]) : [],
+        // Listed five minutes late, as ESPN may: it is announced a poll after it first shows.
+        subs: i === 0 && m >= 65 ? [{ team: a.id, label: "Okafor for Silva 60'" }] : [],
       };
     });
   }

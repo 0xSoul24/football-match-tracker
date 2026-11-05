@@ -45,3 +45,17 @@ export function eventMinute(label: string): number {
   if (nums) for (const n of nums) sum += Number(n);
   return sum;
 }
+
+const SUFFIXES = ["Junior", "Jr", "Jr.", "Neto", "Filho", "Sobrinho"];
+
+/**
+ * "Fiona Liaigre" -> "Liaigre", "David Moller Wolfe" -> "Moller Wolfe", "Koke" -> "Koke", to keep
+ * sub alerts short. ESPN gives subs only by full name: "Vinicius Junior" -> "Vinicius".
+ */
+export function surname(name: string): string {
+  const text = ascii(name);
+  const space = text.indexOf(" ");
+  if (space < 0) return text;
+  const rest = text.slice(space + 1);
+  return rest === "" || SUFFIXES.includes(rest) ? text.slice(0, space) : rest;
+}

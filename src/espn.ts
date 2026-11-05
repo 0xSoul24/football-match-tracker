@@ -1,9 +1,8 @@
 /**
  * Matches from ESPN's public soccer scoreboard (no key needed), reduced to what the screen shows.
  *
- * Google's own score cards have no public API, so ESPN is the practical equivalent. Its
- * per-match summary (the only place with substitutions) is 400 KiB, far more than the app heap
- * holds, so substitutions are not followed; the scoreboard alone has goals and cards.
+ * Google's own score cards have no public API, so ESPN is the practical equivalent. The scoreboard
+ * has goals and cards; substitutions come from elsewhere, see `src/subs.ts`.
  */
 
 import { forEachElement } from "./scan";
@@ -30,7 +29,7 @@ export interface Team {
   score: number | null;
 }
 
-/** A goal or card: the team it counts for and "scorer 23'". */
+/** A goal, card or substitution: the team it counts for and "scorer 23'". */
 export interface MatchEvent {
   team: string;
   label: string;
@@ -47,9 +46,12 @@ export interface Match {
   clock: string;
   /** Kick-off, in ms since the epoch. */
   kickoff: number;
+  /** ESPN's slug for the league it was fetched from; "" for demo matches. */
+  league: string;
   goals: MatchEvent[];
   reds: MatchEvent[];
   yellows: MatchEvent[];
+  subs: MatchEvent[];
 }
 
 /** Whether `m` involves one of `teams` (abbreviations or parts of names); every match when empty. */
@@ -76,14 +78,14 @@ export async function fetchLeague(league: string, day: string | null, keep: (m: 
   const text = await fetchText(url);
   const out: Match[] = [];
   forEachElement(text, "events", (event) => {
-    const m = parseEvent(event as EspnEvent);
+    const m = parseEvent(event as EspnEvent, league);
     if (m !== null && keep(m)) out.push(m);
   });
   return out;
 }
 
 /** The body of `url` as text; rejects on a status other than 200 or after TIMEOUT_MS. */
-function fetchText(url: string): Promise<string> {
+export function fetchText(url: string): Promise<string> {
   return new Promise((resolve, reject) => {
     let late = false;
     const timer = setTimeout(() => {
@@ -166,7 +168,7 @@ function hex6(value: string | undefined, fallback: string): string {
   return value && /^[0-9a-fA-F]{6}/.test(value) ? value.slice(0, 6).toUpperCase() : fallback;
 }
 
-function parseEvent(e: EspnEvent): Match | null {
+function parseEvent(e: EspnEvent, league: string): Match | null {
   const comp = e.competitions?.[0];
   const st = e.status?.type;
   const state = st?.state;
@@ -196,11 +198,13 @@ function parseEvent(e: EspnEvent): Match | null {
     home,
     away,
     state,
-    clock: ascii(clock),
+    clock: ascii(clock).trim() || (state === "in" ? "LIVE" : "-"),
     kickoff: parseDate(e.date ?? ""),
+    league,
     goals,
     reds,
     yellows,
+    subs: [],
   };
 }
 

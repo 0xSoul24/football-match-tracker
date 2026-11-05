@@ -25,14 +25,14 @@ const STORE_KEY = "crests";
 /** Crests kept at once, in memory and in storage; the oldest is dropped first. */
 const MAX_CRESTS = 12;
 
-/** Inside of the generated shield, by pixel centre. */
+/** The generated shield: first and last column of each row, as football.py draws it. */
+const SHIELD: ([number, number] | null)[] = [
+  null, [1, 14], [1, 14], [1, 14], [1, 14], [1, 14], [1, 14], [1, 14], [1, 14], [1, 14], [2, 13], [3, 12], [4, 10], [5, 9], [6, 8], [7, 7],
+];
+
 function inShield(x: number, y: number): boolean {
-  const px = x + 0.5;
-  const py = y + 0.5;
-  if (px < 1 || px > 15 || py < 1 || py > 15) return false;
-  if (py <= 9) return true;
-  // The point at the bottom: edges from (1, 9) and (15, 9) down to (8, 15).
-  return Math.abs(px - 8) <= 7 * (15 - py) / 6;
+  const span = SHIELD[y];
+  return span !== null && x >= span[0] && x <= span[1];
 }
 
 /** Simple striped shield in the team's colours. */

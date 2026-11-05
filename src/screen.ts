@@ -18,6 +18,8 @@ const REFRESH_MS = 10_000;
 /** After a failed draw, wait this long before trying again, doubling up to RETRY_MAX_MS. */
 const RETRY_MS = 5000;
 const RETRY_MAX_MS = 60_000;
+/** Past the 72 px of the screen. */
+const OFF_SCREEN_X = 172;
 
 export class Screen {
   /** What the Bar shows, by element id, as last sent. */
@@ -34,16 +36,22 @@ export class Screen {
   /** When the whole frame is sent again. */
   private refreshAt = 0;
 
+  /** A colour for the status LED to blink with the next draw. */
+  private led: string | null = null;
+  /** Draw priority, 1-100. A BUSY session is 90, built-in apps 10. */
+  priority = 50;
+
   private readonly app: string;
 
   constructor(app: string) {
     this.app = app;
   }
 
-  /** Shows exactly `elements`: changed ones are sent, missing ones cleared. */
-  show(elements: Element[]): void {
+  /** Shows exactly `elements`: changed ones are sent, missing ones cleared. `led` blinks the status LED once. */
+  show(elements: Element[], led?: string): void {
     if (this.closed) return;
     this.waiting = elements;
+    if (led) this.led = led;
     this.pump();
   }
 
@@ -78,16 +86,26 @@ export class Screen {
       next.set(element.id, json);
       if (refresh || this.shown.get(element.id) !== json) changed.push(element);
     }
+    // A blink needs a draw to go with, even when nothing on screen changed.
+    const led = this.led;
+    this.led = null;
+    if (led && changed.length === 0 && elements.length > 0) changed.push(elements[0]);
     const removed: string[] = [];
-    this.shown.forEach((_, id) => {
-      if (!next.has(id)) removed.push(id);
+    // Removed elements move off screen in the same draw: the clear is a second request, and the old
+    // frame would show through the new one until it is answered.
+    const hidden: Element[] = [];
+    this.shown.forEach((json, id) => {
+      if (next.has(id)) return;
+      removed.push(id);
+      hidden.push({ ...(JSON.parse(json) as Element), x: OFF_SCREEN_X });
     });
     if (changed.length === 0 && removed.length === 0 && !this.resync) return;
     this.busy = true;
     // Draw first and clear after: with nothing of the app's on screen, even for a moment, the
     // Bar shows its own "Loading..." screen.
     const draw = () => (changed.length > 0 && !this.closed
-      ? device.DisplayDraw({ application_name: this.app, priority: 50, elements: changed })
+      ? device.DisplayDraw({ application_name: this.app, priority: this.priority, elements: [...changed, ...hidden],
+        ...(led ? { led_notification_color: led } : {}) })
       : Promise.resolve(null));
     const request = this.resync
       ? device.DisplayClear({ application_name: this.app }).then(draw)
