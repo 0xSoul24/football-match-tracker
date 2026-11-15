@@ -1,4 +1,4 @@
-# Match Tracker
+# Football Match Tracker
 
 Follows your team's matches live on the BUSY Bar. The score, match clock and events appear on the Bar itself, so you don't need your phone open on a second screen.
 
