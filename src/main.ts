@@ -25,8 +25,12 @@ const MAX_LEAGUES = 6;
 /** A kick-off this close counts as soon. */
 const SOON_MS = 15 * 60_000;
 const MAX_BACKOFF_MS = 10 * 60_000;
-/** Without Wi-Fi, check back this rarely. */
-const OFFLINE_RETRY_MS = 60_000;
+/** Until the first scoreboard arrives, a failed fetch is tried again after this, doubling each time. */
+const STARTUP_RETRY_MS = 5000;
+/** While the Bar joins Wi-Fi, its status is read this often; ESPN is not asked until it is connected. */
+const CONNECTING_RETRY_MS = 5000;
+/** Without Wi-Fi, its status is read this rarely. */
+const OFFLINE_RETRY_MS = 30_000;
 /** Matches followed while several are live at once. */
 const MAX_LIVE = 8;
 /** Alerts waiting at most; more in one poll are dropped. */
@@ -191,12 +195,17 @@ function zoneOffset(timestamp: string): number {
   return (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) * 60_000;
 }
 
-async function wifiConnected(): Promise<boolean> {
+type Link = "connected" | "connecting" | "offline";
+
+/** The Bar's Wi-Fi as far as fetching goes; a Bar that cannot tell counts as connected and just backs off. */
+async function wifiLink(): Promise<Link> {
   try {
-    const status = await device.WifiStatusGet();
-    return status.state === undefined || status.state === "connected";
+    const { state } = await device.WifiStatusGet();
+    if (state === "connecting" || state === "reconnecting") return "connecting";
+    if (state === "disconnected" || state === "disconnecting") return "offline";
+    return "connected";
   } catch {
-    return true;
+    return "connected";
   }
 }
 
@@ -558,20 +567,38 @@ function main(): void {
     } catch (err) {
       if (quitting) return;
       report(err);
-      failures++;
-      wait = Math.min(c.pollMs * 2 ** failures, MAX_BACKOFF_MS);
-      if (!(await wifiConnected())) {
-        notice = "No Wi-Fi";
-        wait = OFFLINE_RETRY_MS;
-      } else if (!loaded) {
-        notice = "ESPN unavailable";
-      }
+      const link = await wifiLink();
       if (quitting) return;
+      if (link !== "connected") return waitForWifi(c, link);
+      failures++;
+      // Before the first scoreboard the network may still be coming up (DNS, DHCP): retry sooner.
+      wait = Math.min((loaded ? c.pollMs : STARTUP_RETRY_MS) * 2 ** (failures - 1), MAX_BACKOFF_MS);
+      if (!loaded) notice = "ESPN unavailable";
     }
     redraw();
     if (replay?.finished) return; // Played to full time: it stays on screen, with nothing left to fetch.
     // Jitter, so bars that lost ESPN together do not all return in the same second.
     pollTimer = setTimeout(() => void poll(c).catch(report), mock || c.replay ? wait : Math.round(wait * (0.9 + Math.random() * 0.2)));
+  };
+
+  /** Without Wi-Fi only its status is read, cheaply and locally; ESPN is asked again once it connects. */
+  const waitForWifi = (c: Config, link: Link) => {
+    failures = 0; // Back online, a failure starts the backoff over.
+    notice = link === "connecting" ? "Connecting..." : "No Wi-Fi";
+    redraw();
+    pollTimer = setTimeout(
+      () => {
+        pollTimer = null;
+        void wifiLink()
+          .then((next) => {
+            if (quitting) return;
+            if (next === "connected") return poll(c);
+            waitForWifi(c, next);
+          })
+          .catch(report);
+      },
+      link === "connecting" ? CONNECTING_RETRY_MS : OFFLINE_RETRY_MS,
+    );
   };
 
   const start = async () => {

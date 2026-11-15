@@ -58,7 +58,7 @@ The screen, alerts, sounds, wheel, demo and replay work as in `football.py`. The
 - **No body readers.** The firmware reboots the Bar when an app is quit while a reader's `read()` is pending, so responses are read with `text()` / `arrayBuffer()`.
 - **Kick-offs on other days show the day**, e.g. `Sat 15:00` or `12/11 20:45`, since ESPN's scoreboard can list the next matchday.
 - **BACK quits**, in place of Ctrl+C.
-- **Failed requests back off** until the next refresh instead of retrying at once, and there is no terminal log. `--host` and `--token` have no equivalent: the app runs on the Bar.
+- **Failed requests back off** instead of retrying at once: from 5 s until the first scoreboard arrives (the network may still be coming up), from the refresh interval after, up to 10 minutes. While the Bar is joining Wi-Fi (`Connecting...`) or has none (`No Wi-Fi`), only its Wi-Fi status is read, every 5 or 30 s, and ESPN is asked again as soon as it connects; and there is no terminal log. `--host` and `--token` have no equivalent: the app runs on the Bar.
 
 ## Getting started
 
