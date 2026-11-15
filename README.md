@@ -17,11 +17,11 @@ When something happens, the scoreboard is interrupted, the speaker plays a sound
 | Yellow card | shorter blinking yellow card and the name | one whistle blast | yellow |
 | Substitution | green and red arrows and `Liaigre for Baquerizo 45'` (player on, then player off) | soft chime | green |
 
-Alerts from several matches play in the order they happened; in AUTO each starts with the match (`NOR-DEN  DEN  R. Kristensen 38'`), for the match picked with the wheel just the team (`DEN  R. Kristensen 38'`). One team's subs within a minute of each other share one alert (`Ibanez for Suarez, Manas for Rebbach 55'`); new subs wait one refresh in case ESPN lists the rest of that change a moment later.
+In AUTO, alerts from every followed match play in the order they happened, each starting with the match (`NOR-DEN  DEN  R. Kristensen 38'`). With a match picked with the wheel, only that match's alerts play, starting with just the team (`DEN  R. Kristensen 38'`); what happens in the others meanwhile is not played later. One team's subs within a minute of each other share one alert (`Ibanez for Suarez, Manas for Rebbach 55'`); new subs wait one refresh in case ESPN lists the rest of that change a moment later.
 
 Live matches come first, rotating when several are on. If nothing is live, the next kick-offs, then the most recent results; results from earlier days show their date, e.g. `FT 20/9`.
 
-**Controls.** Turn the wheel to browse `AUTO` and each followed match (its position, e.g. `2/3`, shows where the minute usually is) and press OK to pick it. A picked match stays on screen, even in alerts-only mode; `AUTO` goes back to rotating. Browsing gives up after 8 seconds. BACK skips the alerts playing, then leaves browsing, then quits.
+**Controls.** Turn the wheel to browse `AUTO` and each followed match (its position, e.g. `2/3`, shows where the minute usually is) and press OK to pick it. A picked match stays on screen, even in alerts-only mode, and is the only one that alerts; `AUTO` goes back to rotating and to alerts from every match. Browsing gives up after 8 seconds. BACK skips the alerts playing, then leaves browsing, then quits.
 
 Data comes from ESPN's public APIs: the scoreboard (`site.api.espn.com`) for scores, goals and cards, match rosters and athletes (`sports.core.api.espn.com`) for subs; team logos come from ESPN's image resizer at 16×16.
 
@@ -46,7 +46,9 @@ Data comes from ESPN's public APIs: the scoreboard (`site.api.espn.com`) for sco
 
 ### Differences from football.py
 
-The screen, alerts, sounds, wheel, demo and replay work as in `football.py`. The Bar's firmware shapes a few choices:
+The screen, alerts, sounds, wheel, demo and replay work as in `football.py`. The Bar's firmware shapes a few choices, and a few are deliberate:
+
+- **A picked match silences the others' alerts.** `football.py` keeps alerting for every match.
 
 - **No `all` league.** The worldwide scoreboard is about 700 KiB of JSON, more than the app heap can hold. Pick the leagues instead. Each scoreboard is read whole with `text()` and walked one match at a time (`src/scan.ts`), so only one match's objects exist at once.
 - **At most 10 matches per league and day.** While a response is read, its body and its text are both in the heap, and running out of heap restarts the whole Bar. ESPN has no paging, so each request asks for `limit=10` (about 145 KiB at most). The heap is 384 KiB: on the Bar, a 100 KiB matchday overflowed 128 and 192 KiB.

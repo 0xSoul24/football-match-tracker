@@ -235,6 +235,8 @@ function main(): void {
   const alerts: Alert[] = [];
   let steps: Step[] = [];
   let alertTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Match id of the last alert started; only meaningful while alertTimer is set. */
+  let playing: string | null = null;
 
   /** Match id picked with the wheel; null = AUTO (rotate, or black with alerts only). */
   let chosen: string | null = null;
@@ -254,7 +256,6 @@ function main(): void {
     const now = clock.now;
     const options: (string | null)[] = [null, ...matches.map((m) => m.id)];
     if (browse !== null && (now > browseUntil || browse >= options.length)) browse = null;
-    if (chosen !== null && !matches.some((m) => m.id === chosen)) chosen = null; // no longer listed: back to AUTO
     if (browse !== null) {
       const id = options[browse];
       const m = matches.find((x) => x.id === id);
@@ -350,7 +351,11 @@ function main(): void {
   const nextStep = () => {
     alertTimer = null;
     if (quitting) return;
-    while (steps.length === 0 && alerts.length > 0) steps = stepsFor(alerts.shift() as Alert);
+    while (steps.length === 0 && alerts.length > 0) {
+      const alert = alerts.shift() as Alert;
+      playing = alert.match.id;
+      steps = stepsFor(alert);
+    }
     const step = steps.shift();
     if (!step) {
       redraw();
@@ -368,8 +373,26 @@ function main(): void {
     steps = [];
   };
 
-  /** Queues what is new since the last poll, from every match, in the order it happened. */
+  /** Picking a match drops what is queued or playing from the others. */
+  const narrowAlerts = () => {
+    if (chosen === null) return;
+    const kept = alerts.filter((a) => a.match.id === chosen);
+    alerts.length = 0;
+    alerts.push(...kept);
+    if (alertTimer !== null && playing !== chosen) {
+      clearTimeout(alertTimer);
+      steps = [];
+      nextStep();
+    }
+  };
+
+  /**
+   * Queues what is new since the last poll, in the order it happened: from every match in AUTO,
+   * else from the picked one. The others' events still count as seen, so going back to AUTO does
+   * not play them late.
+   */
   const announce = () => {
+    if (chosen !== null && !matches.some((m) => m.id === chosen)) chosen = null; // no longer listed: back to AUTO
     const fresh: { t: number; order: number; alert: Alert }[] = [];
     for (const m of matches) {
       // New subs wait a poll while more keep arriving: ESPN may list a team's subs made together a
@@ -401,7 +424,7 @@ function main(): void {
     }
     fresh.sort((a, b) => a.t - b.t || a.order - b.order);
     for (const f of fresh) {
-      if (alerts.length < MAX_ALERTS) alerts.push(f.alert);
+      if (alerts.length < MAX_ALERTS && (chosen === null || chosen === f.alert.match.id)) alerts.push(f.alert);
     }
     if (alerts.length > 0 && alertTimer === null && steps.length === 0) nextStep();
   };
@@ -592,6 +615,7 @@ function main(): void {
       } else {
         chosen = options[browse] ?? null;
         browse = null;
+        narrowAlerts();
       }
       browseUntil = Date.now() + BROWSE_TIMEOUT_MS;
     } else {
