@@ -32,7 +32,7 @@ const MAX_LIVE = 8;
 /** Alerts waiting at most; more in one poll are dropped. */
 const MAX_ALERTS = 10;
 /** Seconds without wheel input before browsing gives up. */
-const BROWSE_TIMEOUT_MS = 8000;
+const BROWSE_TIMEOUT_MS = 3000;
 /** How often the Bar's time zone is read again, for daylight saving changes. */
 const TIMEZONE_MS = 6 * 3600_000;
 
@@ -255,7 +255,12 @@ function main(): void {
   const frame = (): Element[] => {
     const now = clock.now;
     const options: (string | null)[] = [null, ...matches.map((m) => m.id)];
-    if (browse !== null && (now > browseUntil || browse >= options.length)) browse = null;
+    if (browse !== null && (now > browseUntil || browse >= options.length)) {
+      // Nothing picked: AUTO picks up from the match left on screen and holds it a full period.
+      if (chosen === null && browse > 0 && browse < options.length) rotation = browse - 1;
+      rotatedAt = now;
+      browse = null;
+    }
     if (browse !== null) {
       const id = options[browse];
       const m = matches.find((x) => x.id === id);

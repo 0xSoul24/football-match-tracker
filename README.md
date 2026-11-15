@@ -21,7 +21,7 @@ In AUTO, alerts from every followed match play in the order they happened, each 
 
 Live matches come first, rotating when several are on. If nothing is live, the next kick-offs, then the most recent results; results from earlier days show their date, e.g. `FT 20/9`.
 
-**Controls.** Turn the wheel to browse `AUTO` and each followed match (its position, e.g. `2/3`, shows where the minute usually is) and press OK to pick it. A picked match stays on screen, even in alerts-only mode, and is the only one that alerts; `AUTO` goes back to rotating and to alerts from every match. Browsing gives up after 8 seconds. BACK skips the alerts playing, then leaves browsing, then quits.
+**Controls.** Turn the wheel to browse `AUTO` and each followed match (its position, e.g. `2/3`, shows where the minute usually is) and press OK to pick it. A picked match stays on screen, even in alerts-only mode, and is the only one that alerts; `AUTO` goes back to rotating and to alerts from every match. While the wheel is turning nothing rotates; 3 seconds after the last turn without a pick, browsing gives up and `AUTO` carries on from the match on screen. BACK skips the alerts playing, then leaves browsing, then quits.
 
 Data comes from ESPN's public APIs: the scoreboard (`site.api.espn.com`) for scores, goals and cards, match rosters and athletes (`sports.core.api.espn.com`) for subs; team logos come from ESPN's image resizer at 16×16.
 
