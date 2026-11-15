@@ -1,4 +1,4 @@
-// Generates the alert sounds in src/sounds/, the same notes football.py plays: run `bun run sounds`
+// Generates the alert sounds in src/sounds/, the same notes football.py plays: run `npm run sounds`
 // and commit the result. A .snd is headerless 16-bit little-endian mono PCM at 44.1 kHz, like the
 // Bar's stock sounds.
 

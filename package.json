@@ -8,7 +8,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc",
-    "sounds": "bun tools/sounds.mjs",
+    "sounds": "node tools/sounds.mjs",
     "build": "busy-cli build",
     "app:install": "busy-cli app install",
     "app:uninstall": "busy-cli app uninstall",

@@ -54,7 +54,7 @@ The screen, alerts, sounds, wheel, demo and replay work as in `football.py`. The
 - **At most 10 matches per league and day.** While a response is read, its body and its text are both in the heap, and running out of heap restarts the whole Bar. ESPN has no paging, so each request asks for `limit=10` (about 145 KiB at most). The heap is 384 KiB: on the Bar, a 100 KiB matchday overflowed 128 and 192 KiB.
 - **Subs come from rosters.** ESPN's per-match summary is about 400 KiB, so `src/subs.ts` reads each team's roster (16 KiB) and looks the names up (5 KiB per player). Only subs made while the app watches a match are looked up; a replay looks up all of them when it starts, which takes a few seconds per sub.
 - **Crests are XPM bitmaps.** Logos arrive at runtime, and apps cannot upload assets, so they are fetched at 16×16, decoded on the Bar (`src/png.ts`, from vane-busybar) and sent inline. Decoding takes about 1.2 s per crest on the Bar, so decoded crests are cached in `localStorage`; a striped shield in the team's colours stands in until a logo arrives.
-- **Sounds are packaged.** The same notes as `football.py`, generated once by `bun run sounds` (`tools/sounds.mjs`) into `src/sounds/`. If playing fails once, sound turns itself off.
+- **Sounds are packaged.** The same notes as `football.py`, generated once by `npm run sounds` (`tools/sounds.mjs`) into `src/sounds/`. If playing fails once, sound turns itself off.
 - **No body readers.** The firmware reboots the Bar when an app is quit while a reader's `read()` is pending, so responses are read with `text()` / `arrayBuffer()`.
 - **Kick-offs on other days show the day**, e.g. `Sat 15:00` or `12/11 20:45`, since ESPN's scoreboard can list the next matchday.
 - **BACK quits**, in place of Ctrl+C.
@@ -63,10 +63,10 @@ The screen, alerts, sounds, wheel, demo and replay work as in `football.py`. The
 ## Getting started
 
 ```sh
-bun install
-bun run build         # build the app into dist/app.0xsoul.match-tracker.tgz
-bun run app:install   # install it on the BUSY Bar connected over USB
-bun run app:run       # launch the installed app
+npm install
+npm run build         # build the app into dist/app.0xsoul.match-tracker.tgz
+npm run app:install   # install it on the BUSY Bar connected over USB
+npm run app:run       # launch the installed app
 ```
 
 The app's id is `app.0xsoul.match-tracker`, set in `src/appmeta/manifest.json`. An id is `<namespace>.<app>`, at most 32 characters, made of Latin letters, digits, underscores, dashes, and dots, and not starting with a dot. If yours still says `app.example`, change it to your own namespace before publishing.
@@ -75,7 +75,7 @@ The app's id is `app.0xsoul.match-tracker`, set in `src/appmeta/manifest.json`. 
 
 `src/` is the app — everything in it is yours to edit.
 
-The entry point is `src/main.ts` (or `src/main.js`). The name is fixed: the build turns it into `scripts/main.js`, the file the BUSY Bar starts. Any imported modules are emitted as separate files alongside it in `scripts/`, unless `bun run build --bundle` inlines them.
+The entry point is `src/main.ts` (or `src/main.js`). The name is fixed: the build turns it into `scripts/main.js`, the file the BUSY Bar starts. Any imported modules are emitted as separate files alongside it in `scripts/`, unless `npm run build -- --bundle` inlines them.
 
 `src/main.ts` is run from top to bottom, not imported: it starts the app by calling `main()` at the end and must not export anything. Imported modules can use standard exports.
 
@@ -123,25 +123,25 @@ Use `short` as the default action for a button press: it fires once, after a nor
 
 | Command | Description |
 | --- | --- |
-| `bun run build` | empties `dist/` and builds the package into `dist/app.0xsoul.match-tracker.tgz` |
-| `bun run build --emit dir` | leaves the `app.0xsoul.match-tracker/` folder instead of the `.tgz` |
-| `bun run build --emit both` | leaves the folder and the `.tgz` |
-| `bun run build --out <path>` | builds into `<path>` instead, replacing only this app's package there |
-| `bun run build --tgz-name <name>` | names the `.tgz`, e.g. `"{id}-{version}.tgz"` |
-| `bun run build --no-minify` | readable output, for debugging |
-| `bun run build --bundle` | inlines every module into one `main.js` |
-| `bun run build --addr <host>` | sets the BUSY Bar address the app connects to, `localhost` by default |
-| `bun run typecheck` | type-checks the app |
-| `bun run app:install` | installs `dist/app.0xsoul.match-tracker.tgz` on the BUSY Bar; build it first with `bun run build` |
-| `bun run app:uninstall` | removes the app from the BUSY Bar, keeping its settings |
-| `bun run app:run` | launches the installed app |
-| `bun run app:stop` | quits the running app |
+| `npm run build` | empties `dist/` and builds the package into `dist/app.0xsoul.match-tracker.tgz` |
+| `npm run build -- --emit dir` | leaves the `app.0xsoul.match-tracker/` folder instead of the `.tgz` |
+| `npm run build -- --emit both` | leaves the folder and the `.tgz` |
+| `npm run build -- --out <path>` | builds into `<path>` instead, replacing only this app's package there |
+| `npm run build -- --tgz-name <name>` | names the `.tgz`, e.g. `"{id}-{version}.tgz"` |
+| `npm run build -- --no-minify` | readable output, for debugging |
+| `npm run build -- --bundle` | inlines every module into one `main.js` |
+| `npm run build -- --addr <host>` | sets the BUSY Bar address the app connects to, `localhost` by default |
+| `npm run typecheck` | type-checks the app |
+| `npm run app:install` | installs `dist/app.0xsoul.match-tracker.tgz` on the BUSY Bar; build it first with `npm run build` |
+| `npm run app:uninstall` | removes the app from the BUSY Bar, keeping its settings |
+| `npm run app:run` | launches the installed app |
+| `npm run app:stop` | quits the running app |
 
 The four `app:` commands talk to the BUSY Bar connected over USB. For a device connected over Wi-Fi, pass `--addr <host>` with its network IP address or hostname, and `--password <password>` if password protection is enabled:
 
 ```sh
-bun run app:install --addr <host>
-bun run app:install --addr <host> --password <password>
+npm run app:install -- --addr <host>
+npm run app:install -- --addr <host> --password <password>
 ```
 
 ## Build output
