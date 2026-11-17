@@ -13,6 +13,10 @@ The BUSY Bar firmware is an external dependency of this app.
 - Before treating a capability as missing, check the target device at `http://<device-host>/docs` and `GET /api/version`, or inspect the matching firmware OpenAPI definitions.
 - If the target firmware lacks a required capability, use a supported fallback, degrade gracefully, or report the required API version. Do not invent an endpoint or silently depend on unreleased firmware behavior.
 
+## ESPN's unofficial API
+
+All match data comes from ESPN's unofficial, undocumented API. Follow [ESPN's Terms of Use](https://disneytermsofuse.com/english/) and the rules in [DEVELOPMENT.md](./DEVELOPMENT.md#espns-api): personal, non-commercial use, no implied affiliation or endorsement, no redistribution of ESPN data or images, and no change that raises request rates or volume (shorter intervals, bulk fetching, scraping). If a feature would need any of those, report it instead of implementing it.
+
 ## Entry point and lifecycle
 
 `src/main.ts` or `src/main.js` is the entry point. The build emits it as `scripts/main.js`, the file the firmware starts. It is a script, not a module: the firmware runs it from top to bottom once, it must not export anything, and it starts the app by calling `main()` at the end.

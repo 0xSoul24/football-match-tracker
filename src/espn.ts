@@ -1,5 +1,6 @@
 /**
- * Matches from ESPN's public soccer scoreboard (no key needed), reduced to what the screen shows.
+ * Matches from ESPN's unofficial soccer scoreboard API (no key needed), reduced to what the screen
+ * shows. Use is subject to ESPN's Terms of Use: see "ESPN's API" in DEVELOPMENT.md.
  *
  * Google's own score cards have no public API, so ESPN is the practical equivalent. The scoreboard
  * has goals and cards; substitutions come from elsewhere, see `src/subs.ts`.

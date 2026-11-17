@@ -20,6 +20,16 @@ The screen, alerts, sounds, wheel, demo and replay work as in `football.py`. The
 - **BACK quits**, in place of Ctrl+C.
 - **Failed requests back off** instead of retrying at once: from 5 s until the first scoreboard arrives (the network may still be coming up), from the refresh interval after, up to 10 minutes. While the Bar is joining Wi-Fi (`Connecting...`) or has none (`No Wi-Fi`), only its Wi-Fi status is read, every 5 or 30 s, and ESPN is asked again as soon as it connects; and there is no terminal log. `--host` and `--token` have no equivalent: the app runs on the Bar.
 
+## ESPN's API
+
+All match data comes from ESPN's unofficial API: `site.api.espn.com` (scoreboards, `src/espn.ts`), `sports.core.api.espn.com` (rosters, `src/subs.ts`) and the `a.espncdn.com` image resizer (crests, `src/crests.ts`). ESPN does not document or support it, needs no key, and can change or close it without notice. Using it is subject to [ESPN's Terms of Use](https://disneytermsofuse.com/english/); keep the app within them:
+
+- Personal, non-commercial use only. Do not sell the app or the data, put it behind a paywall or ads, or present it as an official ESPN product.
+- Do not imply affiliation or endorsement. ESPN's name, the team names and the crests belong to ESPN and their owners; credit ESPN as the source.
+- Keep the load light: the bounded polling, `limit=10`, backoff with jitter and the `localStorage` crest cache exist for this. Do not shorten intervals, add bulk downloads or scrape beyond what the screen shows.
+- Do not redistribute ESPN's data or images in the repository or the package; fetch them at runtime and keep only what is on screen.
+- If ESPN changes the API or its terms, or asks for it to stop, adapt or remove the integration rather than working around it.
+
 ## Getting started
 
 ```sh

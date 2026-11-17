@@ -40,7 +40,8 @@ Live matches come first, rotating when several are on. If nothing is live, the n
 ## Good to know
 
 - Needs Wi-Fi. While the Bar is connecting or offline, the app says so and checks again as soon as it is back.
-- Scores and events come from ESPN's public APIs. Subs appear a moment after the other events, as they come from the team rosters.
+- Scores, events and crests come from ESPN's unofficial, undocumented API, which ESPN can change or withdraw at any time. Subs appear a moment after the other events, as they come from the team rosters.
+- This app is not affiliated with or endorsed by ESPN. The data, team names and crests belong to ESPN and their owners; use the app for personal, non-commercial purposes and within [ESPN's Terms of Use](https://disneytermsofuse.com/english/).
 - Large leagues are capped at 10 matches a day, and there is no "all leagues" option: the Bar has too little memory for them.
 
 ## Source
