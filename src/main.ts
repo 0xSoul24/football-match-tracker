@@ -459,42 +459,19 @@ function main(): void {
     const keep = (m: Match) => wanted(m, c.teams);
     const out: Match[] = [];
     const wantedKeys = new Set<string>();
+    // One league that fails costs only its own matches; the poll fails only when every league did.
+    let failed = 0;
+    let lastError: unknown = null;
     for (const league of c.leagues) {
-      if (c.date !== null) {
-        // A single day: fetched once, like past days.
-        const key = `${league}/${c.date}`;
-        wantedKeys.add(key);
-        let results = past.get(key);
-        if (!results) {
-          results = await fetchLeague(league, c.date, keep);
-          past.set(key, results);
-        }
-        out.push(...results);
-        continue;
-      }
-      // While a match is on, only leagues with one live or about to start are fetched each poll;
-      // the others every IDLE_POLL_MS, as when nothing is on. Fetching and reading a scoreboard
-      // keeps the Bar busy for about 4 s.
-      let current = today.get(league);
-      const active = current?.matches.some((m) => m.state === "in" || (m.state === "pre" && m.kickoff - now < SOON_MS));
-      if (!current || active || now - current.at >= IDLE_POLL_MS * 0.9) {
-        // One league at a time: each scoreboard's text is freed before the next is fetched.
-        current = { at: now, matches: await fetchLeague(league, null, keep) };
-        today.set(league, current);
-      }
-      out.push(...current.matches);
-      for (let n = 1; n <= c.days; n++) {
-        const key = `${league}/${dayKey(now - n * 86_400_000, clock.offset)}`;
-        wantedKeys.add(key);
-        let results = past.get(key);
-        if (!results) {
-          const day = key.slice(league.length + 1);
-          results = pick((await fetchLeague(league, day, keep)).filter((m) => m.state === "post"), c.max);
-          past.set(key, results);
-        }
-        out.push(...results);
+      try {
+        await gatherLeague(c, league, now, keep, out, wantedKeys);
+      } catch (err) {
+        failed++;
+        lastError = err;
+        report(new Error(`${league}: ${err instanceof Error ? err.message : String(err)}`));
       }
     }
+    if (failed === c.leagues.length) throw lastError;
     past.forEach((_, key) => {
       if (!wantedKeys.has(key)) past.delete(key);
     });
@@ -505,6 +482,62 @@ function main(): void {
       ids.add(m.id);
       return true;
     });
+  };
+
+  /**
+   * Adds one league's matches to `out`. A failed fetch throws; what was fetched before it stays in
+   * `out`, and a day already fetched stays cached, so it is not lost to the next poll.
+   */
+  const gatherLeague = async (
+    c: Config,
+    league: string,
+    now: number,
+    keep: (m: Match) => boolean,
+    out: Match[],
+    wantedKeys: Set<string>,
+  ) => {
+    if (c.date !== null) {
+      // A single day: fetched once, like past days.
+      const key = `${league}/${c.date}`;
+      wantedKeys.add(key);
+      let results = past.get(key);
+      if (!results) {
+        results = await fetchLeague(league, c.date, keep);
+        past.set(key, results);
+      }
+      out.push(...results);
+      return;
+    }
+    // Every past day is wanted even when a fetch fails part way, so its cache is not dropped.
+    const keys: string[] = [];
+    for (let n = 1; n <= c.days; n++) keys.push(`${league}/${dayKey(now - n * 86_400_000, clock.offset)}`);
+    keys.forEach((key) => wantedKeys.add(key));
+    // While a match is on, only leagues with one live or about to start are fetched each poll;
+    // the others every IDLE_POLL_MS, as when nothing is on. Fetching and reading a scoreboard
+    // keeps the Bar busy for about 4 s.
+    let current = today.get(league);
+    const active = current?.matches.some((m) => m.state === "in" || (m.state === "pre" && m.kickoff - now < SOON_MS));
+    if (!current || active || now - current.at >= IDLE_POLL_MS * 0.9) {
+      try {
+        // One league at a time: each scoreboard's text is freed before the next is fetched.
+        current = { at: now, matches: await fetchLeague(league, null, keep) };
+        today.set(league, current);
+      } catch (err) {
+        // The last scoreboard stays on screen until a fetch succeeds.
+        if (current) out.push(...current.matches);
+        throw err;
+      }
+    }
+    out.push(...current.matches);
+    for (const key of keys) {
+      let results = past.get(key);
+      if (!results) {
+        const day = key.slice(league.length + 1);
+        results = pick((await fetchLeague(league, day, keep)).filter((m) => m.state === "post"), c.max);
+        past.set(key, results);
+      }
+      out.push(...results);
+    }
   };
 
   /** One failed lookup costs that match's subs for this poll, not the scores. */

@@ -15,7 +15,7 @@ import { ascii } from "./text";
  * size has to be bounded; ESPN has no paging, only `limit`. Ten is a full Champions League night.
  */
 const MAX_EVENTS = 10;
-const SCOREBOARD = `https://site.api.espn.com/apis/site/v2/sports/soccer/{league}/scoreboard?limit=${MAX_EVENTS}`;
+const SCOREBOARD = `https://site.web.api.espn.com/apis/site/v2/sports/soccer/{league}/scoreboard?limit=${MAX_EVENTS}`;
 /** Gives up on a request after this long; its body is then dropped when it arrives. */
 const TIMEOUT_MS = 20_000;
 

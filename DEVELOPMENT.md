@@ -22,7 +22,7 @@ The screen, alerts, sounds, wheel, demo and replay work as in `football.py`. The
 
 ## ESPN's API
 
-All match data comes from ESPN's unofficial API: `site.api.espn.com` (scoreboards, `src/espn.ts`), `sports.core.api.espn.com` (rosters, `src/subs.ts`) and the `a.espncdn.com` image resizer (crests, `src/crests.ts`). ESPN does not document or support it, needs no key, and can change or close it without notice. Using it is subject to [ESPN's Terms of Use](https://disneytermsofuse.com/english/); keep the app within them:
+All match data comes from ESPN's unofficial API: `site.web.api.espn.com` (scoreboards, `src/espn.ts`; `site.api.espn.com` serves the same data, but since November 2026 its chunked replies carry headers the Bar's HTTP client rejects), `sports.core.api.espn.com` (rosters, `src/subs.ts`) and the `a.espncdn.com` image resizer (crests, `src/crests.ts`). ESPN does not document or support it, needs no key, and can change or close it without notice. Using it is subject to [ESPN's Terms of Use](https://disneytermsofuse.com/english/); keep the app within them:
 
 - Personal, non-commercial use only. Do not sell the app or the data, put it behind a paywall or ads, or present it as an official ESPN product.
 - Do not imply affiliation or endorsement. ESPN's name, the team names and the crests belong to ESPN and their owners; credit ESPN as the source.
