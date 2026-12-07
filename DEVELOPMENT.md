@@ -14,7 +14,7 @@ The screen, alerts, sounds, wheel, demo and replay work as in `football.py`. The
 - **At most 10 matches per league and day.** While a response is read, its body and its text are both in the heap, and running out of heap restarts the whole Bar. ESPN has no paging, so each request asks for `limit=10` (about 145 KiB at most). The heap is 384 KiB: on the Bar, a 100 KiB matchday overflowed 128 and 192 KiB.
 - **Subs come from rosters.** ESPN's per-match summary is about 400 KiB, so `src/subs.ts` reads each team's roster (16 KiB) and looks the names up (5 KiB per player). Only subs made while the app watches a match are looked up; a replay looks up all of them when it starts, which takes a few seconds per sub.
 - **Events come from the scoreboard.** `competitions[].details` lists goals (flagged `penaltyKick` / `ownGoal`; an own goal's `team` is the side it counts for), cards and shootout kicks (`shootout: true`, only the ones scored, all at 120'). Shootout kicks are kept out of the goals and announced on their own. Match phases (kick-off, half-time, extra time, the shootout, full time, delays, suspensions, abandonment, postponement) are not events in the data: `src/espn.ts` reads them from `status.type.name` and `status.period`, and `src/main.ts` announces a change between two polls. The names of the in-play phases were not all seen live, so unknown ones fall back on the period. A match that ends while others are live is kept one more poll, for its full time to be announced.
-- **Crests are XPM bitmaps.** Logos arrive at runtime, and apps cannot upload assets, so they are fetched at 16×16, decoded on the Bar (`src/png.ts`, from vane-busybar) and sent inline. Decoding takes about 1.2 s per crest on the Bar, so decoded crests are cached in `localStorage`; a striped shield in the team's colours stands in until a logo arrives.
+- **No club logos.** Clubs' crests are their trademarks, so each team is drawn as a striped shield in its colours from the scoreboard (`src/crests.ts`), sent inline as an XPM bitmap. Builds before the catalog release fetched ESPN's logos; the app removes the `crests` key they left in `localStorage`.
 - **Sounds are packaged.** The same notes as `football.py`, generated once by `npm run sounds` (`tools/sounds.mjs`) into `src/sounds/`. If playing fails once, sound turns itself off.
 - **No body readers.** The firmware reboots the Bar when an app is quit while a reader's `read()` is pending, so responses are read with `text()` / `arrayBuffer()`.
 - **Kick-offs on other days show the day**, e.g. `Sat 15:00` or `12/11 20:45`, since ESPN's scoreboard can list the next matchday.
@@ -23,12 +23,12 @@ The screen, alerts, sounds, wheel, demo and replay work as in `football.py`. The
 
 ## ESPN's API
 
-All match data comes from ESPN's unofficial API: `site.web.api.espn.com` (scoreboards, `src/espn.ts`; `site.api.espn.com` serves the same data, but since November 2026 its chunked replies carry headers the Bar's HTTP client rejects), `sports.core.api.espn.com` (rosters, `src/subs.ts`) and the `a.espncdn.com` image resizer (crests, `src/crests.ts`). ESPN does not document or support it, needs no key, and can change or close it without notice. Using it is subject to [ESPN's Terms of Use](https://disneytermsofuse.com/english/); keep the app within them:
+All match data comes from ESPN's unofficial API: `site.web.api.espn.com` (scoreboards, `src/espn.ts`; `site.api.espn.com` serves the same data, but since November 2026 its chunked replies carry headers the Bar's HTTP client rejects), `sports.core.api.espn.com` (rosters, `src/subs.ts`). ESPN does not document or support it, needs no key, and can change or close it without notice. Using it is subject to [ESPN's Terms of Use](https://disneytermsofuse.com/english/); keep the app within them:
 
 - Personal, non-commercial use only. Do not sell the app or the data, put it behind a paywall or ads, or present it as an official ESPN product.
-- Do not imply affiliation or endorsement. ESPN's name, the team names and the crests belong to ESPN and their owners; credit ESPN as the source.
-- Keep the load light: the bounded polling, `limit=10`, backoff with jitter and the `localStorage` crest cache exist for this. Do not shorten intervals, add bulk downloads or scrape beyond what the screen shows.
-- Do not redistribute ESPN's data or images in the repository or the package; fetch them at runtime and keep only what is on screen.
+- Do not imply affiliation or endorsement. ESPN's name and the team names belong to ESPN and their owners; credit ESPN as the source. Do not show clubs' or leagues' logos.
+- Keep the load light: the bounded polling, `limit=10` and backoff with jitter exist for this. Do not shorten intervals, add bulk downloads or scrape beyond what the screen shows.
+- Do not redistribute ESPN's data in the repository or the package; fetch it at runtime and keep only what is on screen.
 - If ESPN changes the API or its terms, or asks for it to stop, adapt or remove the integration rather than working around it.
 
 ## Getting started
@@ -57,8 +57,7 @@ football-match-tracker/
 │   ├── espn.ts                   scoreboards from ESPN, reduced to what the screen shows
 │   ├── scan.ts                   walks a scoreboard's text one match at a time
 │   ├── subs.ts                   substitutions from the team rosters
-│   ├── crests.ts                 crests fetched at 16×16, decoded, cached in localStorage
-│   ├── png.ts                    PNG decoder for the crests
+│   ├── crests.ts                 a striped shield in each team's colours
 │   ├── frames.ts                 scoreboard and alert frames for the 72×16 screen
 │   ├── screen.ts                 sends only changed elements, one draw in flight, resend every 10 s
 │   ├── text.ts                   folds accented letters to the fonts' ASCII

@@ -767,7 +767,6 @@ function main(): void {
     if (pollTimer !== null) clearTimeout(pollTimer);
     pollTimer = null;
     stopAlerts();
-    crests.stop();
     subs.stop();
     void screen.close().catch(report);
     // Not detached from inside the handler itself: with nothing else left the unbind stops the app on the spot, while this handler is still running.

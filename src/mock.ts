@@ -7,10 +7,10 @@ import type { Match, MatchEvent, MatchState, Phase, Team } from "./espn";
 import { eventMinute } from "./text";
 
 const TEAMS: Team[] = [
-  { id: "m1", abbr: "NBR", name: "Northbridge FC", color: "D81E2C", alt: "FFFFFF", logo: null, score: null, pens: null },
-  { id: "m2", abbr: "RSU", name: "Riverside United", color: "1E5BD8", alt: "FFD400", logo: null, score: null, pens: null },
-  { id: "m3", abbr: "HLC", name: "Harbor Lions", color: "11A04A", alt: "F2F2F2", logo: null, score: null, pens: null },
-  { id: "m4", abbr: "ATH", name: "Ashford Athletic", color: "8E2BD8", alt: "F2F2F2", logo: null, score: null, pens: null },
+  { id: "m1", abbr: "NBR", name: "Northbridge FC", color: "D81E2C", alt: "FFFFFF", score: null, pens: null },
+  { id: "m2", abbr: "RSU", name: "Riverside United", color: "1E5BD8", alt: "FFD400", score: null, pens: null },
+  { id: "m3", abbr: "HLC", name: "Harbor Lions", color: "11A04A", alt: "F2F2F2", score: null, pens: null },
+  { id: "m4", abbr: "ATH", name: "Ashford Athletic", color: "8E2BD8", alt: "F2F2F2", score: null, pens: null },
 ];
 
 /** Per match: goals as [minute, team index 0 home / 1 away, scorer]. */

@@ -27,7 +27,6 @@ export interface Team {
   /** Hex without '#'. */
   color: string;
   alt: string;
-  logo: string | null;
   score: number | null;
   /** Penalties scored in a shootout; null without one. */
   pens: number | null;
@@ -146,7 +145,6 @@ interface EspnTeam {
   displayName?: string;
   color?: string;
   alternateColor?: string;
-  logo?: string;
 }
 
 interface EspnCompetitor {
@@ -186,7 +184,6 @@ function parseTeam(c: EspnCompetitor): Team | null {
     name,
     color: hex6(t.color, "FFFFFF"),
     alt: hex6(t.alternateColor, "000000"),
-    logo: t.logo ?? null,
     score: c.score !== undefined && /^\d+$/.test(c.score) ? Number(c.score) : null,
     pens: c.shootoutScore !== undefined && /^\d+$/.test(String(c.shootoutScore)) ? Number(c.shootoutScore) : null,
   };

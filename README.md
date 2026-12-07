@@ -4,7 +4,7 @@ Follows your team's matches live on the BUSY Bar: score, clock and events, with 
 
 ## What you see
 
-- **During a match:** both crests, the score alternating every 2 seconds with the team codes (e.g. BAR-RMA), and the minute with a blinking live dot, or HT, ET HT, *Pens 4-2*. Red and yellow marks by each crest, with a count past one.
+- **During a match:** a shield in each team's colours, the score alternating every 2 seconds with the team codes (e.g. BAR-RMA), and the minute with a blinking live dot, or HT, ET HT, *Pens 4-2*. Red and yellow marks by each shield, with a count past one.
 - **Before kick-off:** the kick-off time, with the day if it is not today, e.g. *Sat 15:00*.
 - **After the match:** the final score and FT, with the date for older days.
 
@@ -45,11 +45,11 @@ Changes apply the next time the app starts.
 
 ## Data and privacy
 
-- Scores, events and crests come from ESPN's unofficial, undocumented API, with no key or account. ESPN can change or withdraw it at any time.
+- Scores and events come from ESPN's unofficial, undocumented API, with no key or account. ESPN can change or withdraw it at any time.
 - Subs come from team rosters, a moment after other events.
 - Leagues are capped at 10 matches a day, with no "all leagues" option: the Bar has too little memory.
-- The app sends no personal data, and stores only up to 12 crests on the Bar.
-- Not affiliated with or endorsed by ESPN. The data, team names and crests belong to ESPN and their owners; use the app for personal, non-commercial purposes within [ESPN's Terms of Use](https://disneytermsofuse.com/english/).
+- The app sends no personal data, stores nothing on the Bar and shows no club logos.
+- Not affiliated with or endorsed by ESPN. The data and team names belong to ESPN and their owners; use the app for personal, non-commercial purposes within [ESPN's Terms of Use](https://disneytermsofuse.com/english/).
 
 ## Without a connection
 
