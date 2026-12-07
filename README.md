@@ -1,51 +1,61 @@
 # Football Match Tracker
 
-Follows your team's matches live on the BUSY Bar. The score, match clock and events appear on the Bar itself, so you don't need your phone open on a second screen.
+Follows your team's matches live on the BUSY Bar: score, clock and events, with no phone on a second screen.
 
-## What it shows
+## What you see
 
-Team crests on both sides, the score in the middle, alternating every 2 seconds with the team codes (e.g. BAR-RMA), and the match minute with a blinking live dot underneath, or HT, ET HT, *Pens 4-2* in a shootout. Next to each crest, a red mark for red cards and a yellow mark for yellow cards, with the count when there is more than one.
-
-When something happens, the scoreboard is interrupted, the speaker plays a sound and the status LED blinks:
-
-- **Goal:** GOAL! flashes in the scoring team's colour, the scorer scrolls by, with *(pen)* or *(OG)*, then the new score. A short fanfare, and the LED in the team's colour.
-- **Red card:** a blinking red card and the player's name, a short-long whistle and a red LED.
-- **Yellow card:** a shorter blinking yellow card and the name, one whistle blast and a yellow LED.
-- **Substitution:** green and red arrows and *Liaigre for Baquerizo 45'* (player on, then off), a soft chime and a green LED.
-- **Shootout penalty scored:** a P in the team's colour, the taker, then the shootout score.
-- **Match phase:** kick-off, half-time, extra time, penalties, full time, and delays, suspensions or postponements, with the score. A whistle and a white LED.
+- **During a match:** both crests, the score alternating every 2 seconds with the team codes (e.g. BAR-RMA), and the minute with a blinking live dot, or HT, ET HT, *Pens 4-2*. Red and yellow marks by each crest, with a count past one.
+- **Before kick-off:** the kick-off time, with the day if it is not today, e.g. *Sat 15:00*.
+- **After the match:** the final score and FT, with the date for older days.
 
 Live matches come first, rotating when several are on; if none, the next kick-offs, then recent results.
 
+When something happens, an alert interrupts the scoreboard, with a sound and the LED:
+
+- **Goal:** GOAL! in the scorer's team colour, the scorer scrolling by, with *(pen)* or *(OG)*, then the new score. A fanfare, and the LED in the team's colour.
+- **Red card:** a red card and the name, a short-long whistle, a red LED.
+- **Yellow card:** a yellow card and the name, one whistle, a yellow LED.
+- **Substitution:** green and red arrows and *Liaigre for Baquerizo 45'* (on, then off), a chime, a green LED.
+- **Shootout penalty scored:** a P in the team's colour, the taker, then the shootout score.
+- **Match phase:** kick-off, half-time, extra time, penalties, full time, delays, suspensions or postponements, with the score, a whistle and a white LED.
+
 ## Controls
 
-- **Wheel:** browse AUTO and each followed match; 3 seconds after the last turn, rotation carries on from the match on screen.
-- **OK:** pick the match shown. A picked match stays on screen and is the only one that alerts. Pick AUTO to go back to rotating and to alerts from every match.
+- **Wheel:** browse AUTO and each match; 3 seconds after the last turn, rotation carries on from the match on screen.
+- **OK:** pick the match shown. It stays on screen and is the only one that alerts. Pick AUTO to rotate and alert for every match again.
 - **BACK:** skips the alerts playing, then leaves browsing, then quits.
 
 ## Settings
 
-- **Teams:** only show matches with these teams, e.g. *ARS, Real Madrid, Czechia*. Empty shows every match.
-- **Leagues:** up to six ESPN league codes, e.g. eng.1, esp.1, ita.1, ger.1, fra.1, uefa.champions, uefa.nations, fifa.world. Default eng.1.
+Changes apply the next time the app starts.
+
+- **Teams:** only matches with these teams, e.g. *ARS, Real Madrid*. Empty shows every match.
+- **Leagues:** up to six ESPN league codes, e.g. eng.1, esp.1, uefa.champions, fifa.world. Default eng.1.
 - **Past days:** also show results from the last 0 to 7 days.
-- **Matches to rotate** and **Seconds per match:** what rotates when nothing is live.
+- **Matches to rotate**, **Seconds per match:** what rotates when nothing is live.
 - **Refresh:** every 30 s by default while a match is live or about to start; else every 5 minutes.
-- **Yellow card alerts:** off leaves just the mark on the scoreboard.
-- **Match phase alerts:** on or off.
-- **Substitutions:** on, off, or auto (on when Teams is set, since subs cost extra requests).
-- **Sound:** play a sound with each alert.
-- **Alerts only:** the screen stays dark and lights up only for alerts.
+- **Yellow card alerts** and **Match phase alerts:** on or off.
+- **Substitutions:** on, off, or auto (on when Teams is set).
+- **Sound:** on or off.
+- **Alerts only:** the screen stays dark, lit only for alerts.
 - **Demo:** two simulated matches, a match minute per second.
-- **Date:** show one day instead of today, as YYYYMMDD.
-- **Replay:** play back a finished match, chosen with Date, Teams and Leagues, extra time and shootout included.
-- **Priority:** 1 to 100, default 50. A BUSY session runs at 90, so the scores give way to it and come back after.
+- **Date:** one day instead of today, as YYYYMMDD.
+- **Replay:** play back a finished match, chosen with Date, Teams and Leagues.
+- **Priority:** 1 to 100, default 50. A BUSY session runs at 90, so scores give way to it.
 
-## Good to know
+## Data and privacy
 
-- Needs Wi-Fi. While the Bar is connecting or offline, the app says so and checks again as soon as it is back.
-- Scores, events and crests come from ESPN's unofficial, undocumented API, which ESPN can change or withdraw at any time. Subs come from the team rosters, a moment after other events.
-- This app is not affiliated with or endorsed by ESPN. The data, team names and crests belong to ESPN and their owners; use the app for personal, non-commercial purposes and within [ESPN's Terms of Use](https://disneytermsofuse.com/english/).
-- Leagues are capped at 10 matches a day, and there is no "all leagues" option: the Bar has too little memory.
+- Scores, events and crests come from ESPN's unofficial, undocumented API, with no key or account. ESPN can change or withdraw it at any time.
+- Subs come from team rosters, a moment after other events.
+- Leagues are capped at 10 matches a day, with no "all leagues" option: the Bar has too little memory.
+- The app sends no personal data, and stores only up to 12 crests on the Bar.
+- Not affiliated with or endorsed by ESPN. The data, team names and crests belong to ESPN and their owners; use the app for personal, non-commercial purposes within [ESPN's Terms of Use](https://disneytermsofuse.com/english/).
+
+## Without a connection
+
+- **Connecting...** or **No Wi-Fi:** the app waits for Wi-Fi, then asks ESPN again.
+- **ESPN unavailable:** ESPN did not answer; the app retries, waiting longer each time, up to 10 minutes. Scores already loaded stay on screen.
+- **No matches:** nothing for your teams and leagues on that day.
 
 ## Source
 

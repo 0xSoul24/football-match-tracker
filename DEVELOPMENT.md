@@ -51,18 +51,32 @@ The entry point is `src/main.ts` (or `src/main.js`). The name is fixed: the buil
 `src/main.ts` is run from top to bottom, not imported: it starts the app by calling `main()` at the end and must not export anything. Imported modules can use standard exports.
 
 ```
-my-app/
+football-match-tracker/
 ├── src/                          the app
-│   ├── main.ts                   the entry point: function main(), called at the end
+│   ├── main.ts                   entry point: settings, polling, backoff, alerts, wheel and BACK
+│   ├── espn.ts                   scoreboards from ESPN, reduced to what the screen shows
+│   ├── scan.ts                   walks a scoreboard's text one match at a time
+│   ├── subs.ts                   substitutions from the team rosters
+│   ├── crests.ts                 crests fetched at 16×16, decoded, cached in localStorage
+│   ├── png.ts                    PNG decoder for the crests
+│   ├── frames.ts                 scoreboard and alert frames for the 72×16 screen
+│   ├── screen.ts                 sends only changed elements, one draw in flight, resend every 10 s
+│   ├── text.ts                   folds accented letters to the fonts' ASCII
+│   ├── mock.ts                   the two demo matches
+│   ├── replay.ts                 plays a finished match back from its event times
 │   ├── appmeta/
-│   │   ├── manifest.json         id, name, version, api_version
-│   │   ├── settings.json         the settings screen — optional
-│   │   ├── icon_front_8x8.png    front icon, 8×8 color — optional
-│   │   └── icon_back_11x11.png   back icon, 11×11 grayscale — optional
-│   ├── images/
-│   ├── animations/
-│   └── sounds/
+│   │   ├── manifest.json         id, name, version, api_version, heap_size_kib
+│   │   ├── settings.json         the settings screen
+│   │   ├── icon_front_8x8.png    front icon, 8×8 color
+│   │   └── icon_back_11x11.png   back icon, 11×11 grayscale
+│   └── sounds/                   goal, red, yellow, sub, start, pause, end (.snd)
 ├── shared/                       app-level helpers, imported as @shared/*
+│   ├── device.ts                 a small client for the Bar endpoints the app calls
+│   ├── settings.ts               loadValues() / saveValues()
+│   └── datetime.ts               time and date formatting
+├── tools/sounds.mjs              generates src/sounds/: npm run sounds
+├── screenshots/                  catalog screenshots, taken from the demo matches
+└── types/                        type declarations for the runtime
 ```
 
 Both icons are optional; without them a default is used.
