@@ -58,6 +58,12 @@
       "description": "Interrupt the scoreboard for yellow cards. Off leaves just the mark.",
       "default": true
     },
+    "phase_alerts": {
+      "type": "boolean",
+      "label": "Match phase alerts",
+      "description": "Interrupt the scoreboard for kick-off, half-time, extra time, penalties and full time, and when a match is delayed, suspended, abandoned or postponed.",
+      "default": true
+    },
     "subs": {
       "type": "string",
       "label": "Substitutions",
@@ -68,13 +74,13 @@
     "sound": {
       "type": "boolean",
       "label": "Sound",
-      "description": "Play a sound with each alert: a fanfare for goals, a whistle for cards, a chime for subs.",
+      "description": "Play a sound with each alert: a fanfare for goals and shootout penalties, a whistle for cards and match phases, a chime for subs.",
       "default": true
     },
     "alerts_only": {
       "type": "boolean",
       "label": "Alerts only",
-      "description": "Keep the screen black and light it only for goals, cards and subs. A match picked with the wheel still shows.",
+      "description": "Keep the screen black and light it only for alerts. A match picked with the wheel still shows.",
       "default": false
     },
     "demo": {

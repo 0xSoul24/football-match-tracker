@@ -13,6 +13,9 @@ const SOUNDS = {
   red: [[[WHISTLE, 0.18, 30], [0, 0.1, 0], [WHISTLE, 0.6, 30]], 0.4], // short-long whistle
   yellow: [[[WHISTLE, 0.3, 30]], 0.3], // one short whistle
   sub: [[[784, 0.12, 0], [0, 0.04, 0], [523, 0.2, 0]], 0.25], // soft ding-dong
+  start: [[[WHISTLE, 0.5, 30]], 0.3], // one long blast: kick-off, second half, extra time
+  pause: [[[WHISTLE, 0.25, 30], [0, 0.12, 0], [WHISTLE, 0.45, 30]], 0.3], // two blasts: a break or a stoppage
+  end: [[[WHISTLE, 0.25, 30], [0, 0.12, 0], [WHISTLE, 0.25, 30], [0, 0.12, 0], [WHISTLE, 0.7, 30]], 0.3], // full time
 };
 
 /** A trill wobbles pitch and volume like the pea in a referee's whistle. */

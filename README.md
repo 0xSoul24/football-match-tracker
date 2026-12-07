@@ -4,20 +4,22 @@ Follows your team's matches live on the BUSY Bar. The score, match clock and eve
 
 ## What it shows
 
-Team crests on both sides, the score in the middle, alternating every 2 seconds with the team codes (e.g. BAR-RMA), and the match minute with a blinking live dot underneath. Next to each crest, a red mark for red cards and a yellow mark for yellow cards, with the count beside the mark when there is more than one.
+Team crests on both sides, the score in the middle, alternating every 2 seconds with the team codes (e.g. BAR-RMA), and the match minute with a blinking live dot underneath, or HT, ET HT, *Pens 4-2* in a shootout. Next to each crest, a red mark for red cards and a yellow mark for yellow cards, with the count when there is more than one.
 
 When something happens, the scoreboard is interrupted, the speaker plays a sound and the status LED blinks:
 
-- **Goal:** GOAL! flashes in the scoring team's colour, the scorer scrolls by, then the new score. A short fanfare, and the LED in the team's colour.
+- **Goal:** GOAL! flashes in the scoring team's colour, the scorer scrolls by, with *(pen)* or *(OG)*, then the new score. A short fanfare, and the LED in the team's colour.
 - **Red card:** a blinking red card and the player's name, a short-long whistle and a red LED.
 - **Yellow card:** a shorter blinking yellow card and the name, one whistle blast and a yellow LED.
-- **Substitution:** green and red arrows and *Liaigre for Baquerizo 45'* (player on, then player off), a soft chime and a green LED.
+- **Substitution:** green and red arrows and *Liaigre for Baquerizo 45'* (player on, then off), a soft chime and a green LED.
+- **Shootout penalty scored:** a P in the team's colour, the taker, then the shootout score.
+- **Match phase:** kick-off, half-time, extra time, penalties, full time, and delays, suspensions or postponements, with the score. A whistle and a white LED.
 
-Live matches come first, rotating when several are on. If nothing is live, the next kick-offs, then the most recent results.
+Live matches come first, rotating when several are on; if none, the next kick-offs, then recent results.
 
 ## Controls
 
-- **Wheel:** browse AUTO and each followed match. Nothing rotates while you browse; 3 seconds after the last turn it carries on from the match on screen.
+- **Wheel:** browse AUTO and each followed match; 3 seconds after the last turn, rotation carries on from the match on screen.
 - **OK:** pick the match shown. A picked match stays on screen and is the only one that alerts. Pick AUTO to go back to rotating and to alerts from every match.
 - **BACK:** skips the alerts playing, then leaves browsing, then quits.
 
@@ -27,22 +29,23 @@ Live matches come first, rotating when several are on. If nothing is live, the n
 - **Leagues:** up to six ESPN league codes, e.g. eng.1, esp.1, ita.1, ger.1, fra.1, uefa.champions, uefa.nations, fifa.world. Default eng.1.
 - **Past days:** also show results from the last 0 to 7 days.
 - **Matches to rotate** and **Seconds per match:** what rotates when nothing is live.
-- **Refresh:** every 30 s by default for leagues with a match live or about to kick off; the others every 5 minutes.
+- **Refresh:** every 30 s by default while a match is live or about to start; else every 5 minutes.
 - **Yellow card alerts:** off leaves just the mark on the scoreboard.
+- **Match phase alerts:** on or off.
 - **Substitutions:** on, off, or auto (on when Teams is set, since subs cost extra requests).
 - **Sound:** play a sound with each alert.
 - **Alerts only:** the screen stays dark and lights up only for alerts.
-- **Demo:** two simulated matches, one match minute per second, with a goal, cards and a sub within two minutes.
+- **Demo:** two simulated matches, a match minute per second.
 - **Date:** show one day instead of today, as YYYYMMDD.
-- **Replay:** play back a finished match, chosen with Date, Teams and Leagues, ten match minutes a second.
-- **Priority:** 1 to 100, default 50. Built-in apps run at 10 and a BUSY session at 90, so the scores give way to a session and come back after it.
+- **Replay:** play back a finished match, chosen with Date, Teams and Leagues, extra time and shootout included.
+- **Priority:** 1 to 100, default 50. A BUSY session runs at 90, so the scores give way to it and come back after.
 
 ## Good to know
 
 - Needs Wi-Fi. While the Bar is connecting or offline, the app says so and checks again as soon as it is back.
-- Scores, events and crests come from ESPN's unofficial, undocumented API, which ESPN can change or withdraw at any time. Subs appear a moment after the other events, as they come from the team rosters.
+- Scores, events and crests come from ESPN's unofficial, undocumented API, which ESPN can change or withdraw at any time. Subs come from the team rosters, a moment after other events.
 - This app is not affiliated with or endorsed by ESPN. The data, team names and crests belong to ESPN and their owners; use the app for personal, non-commercial purposes and within [ESPN's Terms of Use](https://disneytermsofuse.com/english/).
-- Large leagues are capped at 10 matches a day, and there is no "all leagues" option: the Bar has too little memory for them.
+- Leagues are capped at 10 matches a day, and there is no "all leagues" option: the Bar has too little memory.
 
 ## Source
 

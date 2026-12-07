@@ -124,18 +124,30 @@ export function scoreboard(m: Match, crest: (team: Team) => string, clock: Clock
     { id: "home", type: "xpmbitmap", x: 0, y: 0, data: crest(m.home) },
     { id: "away", type: "xpmbitmap", x: W - CREST, y: 0, data: crest(m.away) },
   ];
-  if (m.state === "pre") {
+  // A match called off before kick-off has no score to show, whatever state ESPN gives it.
+  const off = m.phase === "postponed" || m.phase === "canceled";
+  if (m.state === "pre" || off) {
     elements.push(
       text("score", `${m.home.abbr} v ${m.away.abbr}`, 36, 1, "top_mid", "small", WHITE),
-      text("st", status ?? kickoffLabel(m, clock), 36, 16, "bottom_mid", "small", status ? WHITE : GREY),
+      text("st", status ?? (off ? m.clock : kickoffLabel(m, clock)), 36, 16, "bottom_mid", "small",
+        status ? WHITE : off ? YELLOW : GREY),
     );
     return elements;
   }
+  const halted = m.phase === "delayed" || m.phase === "suspended";
   const live = m.state === "in" && status === undefined; // no live dot while browsing
   const reds = (team: Team) => m.reds.filter((c) => c.team === team.id).length;
   const yellows = (team: Team) => liveYellows(m, team.id).length;
+  // Card counts beside the marks leave about 23 px for the line under the score.
+  const crowded = [m.home, m.away].some((t) => reds(t) > 1 || yellows(t) > 1);
+  const pens = crowded ? "P" : "Pens";
   let label = live ? m.clock : resultLabel(m, clock);
-  if ([m.home, m.away].some((t) => reds(t) > 1 || yellows(t) > 1) && label.includes(" ")) {
+  if (live) {
+    if (m.phase === "pens") label = `${pens} ${m.home.pens ?? 0}-${m.away.pens ?? 0}`;
+  } else if (m.state === "post" && m.home.pens !== null && m.away.pens !== null && codes) {
+    // Decided on penalties: the shootout score alternates with the result, like the codes with the score.
+    label = `${pens} ${m.home.pens}-${m.away.pens}`;
+  } else if (crowded && label.includes(" ")) {
     // "FT 13/10" runs into the card counts: "FT" under the score, "13/10" under the team codes.
     const space = label.indexOf(" ");
     label = codes ? label.slice(space + 1) : label.slice(0, space);
@@ -145,8 +157,11 @@ export function scoreboard(m: Match, crest: (team: Team) => string, clock: Clock
   elements.push(codes
     ? text("score", `${m.home.abbr}-${m.away.abbr}`, 36, 0, "top_mid", "tiny", WHITE)
     : text("score", `${m.home.score ?? 0}-${m.away.score ?? 0}`, 36, 0, "top_mid", "bold", WHITE));
-  elements.push(text("st", status ?? (label || "-"), live ? 38 : 36, 16, "bottom_mid", "small",
-    status ? WHITE : live ? GREEN : GREY));
+  // The dot only while the ball is in play: not in the breaks, not while play is stopped, and not
+  // beside the wider shootout score.
+  const dot = live && (m.phase === "1h" || m.phase === "2h" || m.phase === "et1" || m.phase === "et2");
+  elements.push(text("st", status ?? (label || "-"), dot ? 38 : 36, 16, "bottom_mid", "small",
+    status ? WHITE : halted || m.phase === "abandoned" ? YELLOW : live ? GREEN : GREY));
   // Cards next to each crest, like Google's score card: one mark per colour, with the count beside
   // it when there is more than one. Reds in rows 5-9, below the team codes, yellows in rows 11-15;
   // a player later sent off shows only the red.
@@ -165,7 +180,7 @@ export function scoreboard(m: Match, crest: (team: Team) => string, clock: Clock
       }
     }
   }
-  if (live) {
+  if (dot) {
     // Blinking "live" dot left of the minute, right of the card counts.
     const x = Math.max(CREST + 8, 38 - Math.floor(textWidth(m.clock, "small") / 2) - 4);
     elements.push(rect("dot", x, 12, 2, 2, seconds % 2 === 0 ? RED : BLACK));
@@ -242,5 +257,22 @@ export function subAlert(head: string, label: string): Element[] {
   return [
     { id: "icon", type: "xpmbitmap", x: 1, y: 1, data: SUB_ICON },
     scroller("who", `${head}  ${label}`, CARD_TEXT_X, W - CARD_TEXT_X),
+  ];
+}
+
+/** A shootout kick scored: a "P" in the team's colour with the taker scrolling beside it. */
+export function kickAlert(head: string, taker: string, team: Team): Element[] {
+  return [
+    rect("card", 1, 1, 10, 14, `#${team.color}FF`),
+    text("p", "P", 6, 8, "center", "bold", contrast(team.color)),
+    scroller("who", `${head}  ${taker}`, CARD_TEXT_X, W - CARD_TEXT_X),
+  ];
+}
+
+/** A change of phase, "HALF-TIME", above the match and its score: "BAR 2-1 RMA". */
+export function phaseAlert(title: string, line: string): Element[] {
+  return [
+    text("ph", title, 36, 1, "top_mid", "small", WHITE),
+    text("line", line, 36, 16, "bottom_mid", "small", GREY),
   ];
 }

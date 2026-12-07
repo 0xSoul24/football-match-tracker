@@ -2,9 +2,10 @@ import { device, httpStatus } from "@shared/device";
 import { loadValues, type SettingsValues } from "@shared/settings";
 import manifest from "./appmeta/manifest.json";
 import { Crests } from "./crests";
-import { dayKey, fetchLeague, wanted, type Match, type MatchEvent } from "./espn";
+import { dayKey, fetchLeague, wanted, type Match, type MatchEvent, type Phase } from "./espn";
 import {
-  blank, browseAuto, cardAlert, goalFlash, goalInfo, noMatches, readMs, scoreboard, subAlert, W, CARD_TEXT_X, GREEN, RED, YELLOW,
+  blank, browseAuto, cardAlert, goalFlash, goalInfo, kickAlert, noMatches, phaseAlert, readMs, scoreboard, subAlert, W,
+  CARD_TEXT_X, GREEN, RED, WHITE, YELLOW,
   type Clock,
 } from "./frames";
 import { MockSource } from "./mock";
@@ -46,11 +47,40 @@ const SOUNDS = {
   red: "sounds/red.snd",
   sub: "sounds/sub.snd",
   yellow: "sounds/yellow.snd",
+  start: "sounds/start.snd",
+  pause: "sounds/pause.snd",
+  end: "sounds/end.snd",
 } as const;
 
-type Kind = keyof typeof SOUNDS;
+type Sound = keyof typeof SOUNDS;
+
+/** Events ESPN lists, one row each: "pen" is a shootout kick scored. */
+type Kind = "goal" | "pen" | "red" | "sub" | "yellow";
 /** A poll's events of one moment and match come out in this order. */
-const KINDS: Kind[] = ["goal", "red", "sub", "yellow"];
+const KINDS: Kind[] = ["goal", "pen", "red", "sub", "yellow"];
+
+/** What a change to each phase is called on screen. */
+const PHASE_TITLE: Record<Phase, string> = {
+  pre: "",
+  "1h": "KICK-OFF",
+  ht: "HALF-TIME",
+  "2h": "2ND HALF",
+  end90: "END OF 90'",
+  et1: "EXTRA TIME",
+  etht: "ET HALF-TIME",
+  et2: "ET 2ND HALF",
+  endet: "END OF ET",
+  pens: "PENALTIES",
+  ft: "FULL-TIME",
+  delayed: "DELAYED",
+  suspended: "SUSPENDED",
+  abandoned: "ABANDONED",
+  postponed: "POSTPONED",
+  canceled: "CANCELLED",
+};
+
+/** Phases in which the ball is in play: a change to one comes before the poll's events, any other after. */
+const PLAYING = new Set<Phase>(["1h", "2h", "et1", "et2", "pens"]);
 
 interface Config {
   teams: string[];
@@ -60,6 +90,7 @@ interface Config {
   rotateMs: number;
   pollMs: number;
   yellowAlerts: boolean;
+  phaseAlerts: boolean;
   subs: boolean;
   sound: boolean;
   alertsOnly: boolean;
@@ -72,9 +103,11 @@ interface Config {
 
 interface Alert {
   match: Match;
-  kind: Kind;
-  /** Indexes into the kind's rows: several for subs that share an alert, else one. */
+  kind: Kind | "phase";
+  /** Indexes into the kind's rows: several for subs that share an alert, else one; none for a phase. */
   group: number[];
+  /** For a phase alert, the phase the match was in at the poll before. */
+  from?: Phase;
 }
 
 interface Step {
@@ -118,6 +151,7 @@ function config(values: SettingsValues | null): Config {
     rotateMs: int(v.rotate, 8, 3, 60) * 1000,
     pollMs: int(v.poll, 30, 15, 300) * 1000,
     yellowAlerts: bool(v.yellow_alerts, true),
+    phaseAlerts: bool(v.phase_alerts, true),
     subs: subs === "on" || (subs !== "off" && (teams.length > 0 || demo)),
     sound: bool(v.sound, true),
     alertsOnly: bool(v.alerts_only, false),
@@ -128,12 +162,16 @@ function config(values: SettingsValues | null): Config {
   };
 }
 
-/** Live first, then the next kick-offs, then the most recently finished. */
-function pick(matches: Match[], limit: number): Match[] {
+/**
+ * Live first, then the next kick-offs, then the most recently finished. While matches are live,
+ * only they are kept, and those in `wasLive`, so a match that just ended stays one more poll for
+ * its full time and last events to be announced.
+ */
+function pick(matches: Match[], limit: number, wasLive?: Set<string>): Match[] {
   const order = { in: 0, pre: 1, post: 2 };
   const sorted = matches.slice().sort((a, b) =>
     order[a.state] - order[b.state] || (a.state === "post" ? b.kickoff - a.kickoff : a.kickoff - b.kickoff));
-  const live = sorted.filter((m) => m.state === "in");
+  const live = sorted.filter((m) => m.state === "in" || wasLive?.has(m.id));
   return live.length > 0 ? live.slice(0, MAX_LIVE) : sorted.slice(0, limit);
 }
 
@@ -149,7 +187,30 @@ function eventTime(m: Match, label: string): number {
 }
 
 function rowsOf(m: Match, kind: Kind): MatchEvent[] {
-  return kind === "goal" ? m.goals : kind === "red" ? m.reds : kind === "sub" ? m.subs : m.yellows;
+  return kind === "goal" ? m.goals : kind === "pen" ? m.shootout : kind === "red" ? m.reds : kind === "sub" ? m.subs : m.yellows;
+}
+
+/** "BAR 2-1 RMA", or "BAR v RMA" for a match that has not started. */
+function matchLine(m: Match): string {
+  if (m.state === "pre" || m.phase === "postponed" || m.phase === "canceled") return `${m.home.abbr} v ${m.away.abbr}`;
+  return `${m.home.abbr} ${m.home.score ?? 0}-${m.away.score ?? 0} ${m.away.abbr}`;
+}
+
+/** The title of a change from `from` to the phase of `m`. */
+function phaseTitle(m: Match, from: Phase): string {
+  if (PLAYING.has(m.phase) && (from === "suspended" || from === "delayed")) {
+    // A kick-off that was put back still counts as the kick-off.
+    return m.phase === "1h" && from === "delayed" && eventMinute(m.clock) <= 1 ? "KICK-OFF" : "RESUMED";
+  }
+  if (m.phase === "ft" && m.home.pens !== null && m.away.pens !== null) return `FT  PENS ${m.home.pens}-${m.away.pens}`;
+  if (m.phase === "ft" && m.period >= 3) return "FULL-TIME AET";
+  return PHASE_TITLE[m.phase];
+}
+
+/** One long blast to start play, two to stop it, three at the end. */
+function phaseSound(m: Match): Sound {
+  if (PLAYING.has(m.phase)) return "start";
+  return m.phase === "ft" || m.phase === "abandoned" ? "end" : "pause";
 }
 
 /** The yellow that went with a red (same player, same minute): ESPN lists both, and the red's alert covers it. */
@@ -234,7 +295,11 @@ function main(): void {
   /** Today's followed matches per league, and when they were fetched. */
   const today = new Map<string, { at: number; matches: Match[] }>();
   /** Per kind, match id -> events already announced. */
-  const seen: Record<Kind, Map<string, number>> = { goal: new Map(), red: new Map(), sub: new Map(), yellow: new Map() };
+  const seen: Record<Kind, Map<string, number>> = {
+    goal: new Map(), pen: new Map(), red: new Map(), sub: new Map(), yellow: new Map(),
+  };
+  /** Match id -> its phase at the previous poll. */
+  const lastPhase = new Map<string, Phase>();
   /** Match id -> substitutions in the previous poll. */
   const lastSubs = new Map<string, number>();
   let failures = 0;
@@ -294,9 +359,9 @@ function main(): void {
 
   // ------------------------------------------------------------ alerts
 
-  const play = (kind: Kind) => {
+  const play = (sound: Sound) => {
     if (!cfg?.sound || !soundOn) return;
-    void device.AudioPlay({ application_name: APP, path: SOUNDS[kind] }).catch((err: unknown) => {
+    void device.AudioPlay({ application_name: APP, path: SOUNDS[sound] }).catch((err: unknown) => {
       if (httpStatus(err) === 409) return; // A higher-priority app has the Bar: just skip this one.
       // A Bar without that sound, or without audio for apps: the scores carry on silently.
       soundOn = false;
@@ -307,13 +372,41 @@ function main(): void {
   /** The frames of one alert, or none for an alert that only marks the scoreboard. */
   const stepsFor = (a: Alert): Step[] => {
     const m = a.match;
+    // Replays keep alerts short, so a match does not take too long.
+    const quick = cfg?.replay ?? false;
+    const out: Step[] = [];
+    if (a.kind === "phase") {
+      play(phaseSound(m));
+      const elements = phaseAlert(phaseTitle(m, a.from ?? "pre"), matchLine(m));
+      const ms = m.phase === "ft" ? (quick ? 3000 : 6000) : (quick ? 2000 : 4000);
+      out.push({ frame: () => elements, ms, led: WHITE });
+      return out;
+    }
     const event = rowsOf(m, a.kind)[a.group[0]];
     const team = event.team === m.home.id ? m.home : m.away;
     // In AUTO alerts can come from any followed match, so the match goes first.
     const head = chosen !== m.id ? `${m.home.abbr}-${m.away.abbr}  ${team.abbr}` : team.abbr;
-    // Replays keep alerts short, so a match does not take too long.
-    const quick = cfg?.replay ?? false;
-    const out: Step[] = [];
+    if (a.kind === "pen") {
+      play("goal");
+      // The shootout score as of this kick: a poll can bring several, each shown in turn.
+      const h = m.shootout.slice(0, a.group[0] + 1).filter((k) => k.team === m.home.id).length;
+      const a2 = a.group[0] + 1 - h;
+      const atKick: Match = {
+        ...m,
+        state: "in",
+        phase: "pens",
+        clock: `Pens ${h}-${a2}`,
+        home: { ...m.home, pens: h },
+        away: { ...m.away, pens: a2 },
+      };
+      // Only kicks scored are listed, all at 120': the minute says nothing.
+      const taker = player(event.label) || "Scored";
+      const elements = kickAlert(head, taker, team);
+      out.push({ frame: () => elements, ms: Math.max(quick ? 1500 : 3000, readMs(`${head}  ${taker}`, W - CARD_TEXT_X)),
+        led: `#${team.color}FF` });
+      for (let k = 0; k < 2; k++) out.push({ frame: () => scoreboard(atKick, crest, clock, { codes: false }), ms: 1000 });
+      return out;
+    }
     if (a.kind === "goal") {
       play("goal");
       // The score as of this goal: a poll can bring several, each shown in turn.
@@ -415,6 +508,10 @@ function main(): void {
       lastSubs.set(m.id, m.subs.length);
       const hold = grew && m.state === "in" && replay === null;
       const news: { t: number; kind: Kind; index: number; order: number }[] = [];
+      const from = lastPhase.get(m.id);
+      lastPhase.set(m.id, m.phase);
+      // A goal ESPN takes back (VAR) can leave fewer than were announced.
+      const goalsBefore = Math.min(seen.goal.get(m.id) ?? m.goals.length, m.goals.length);
       KINDS.forEach((kind, order) => {
         if (kind === "sub" && (!cfg?.subs || hold)) return;
         const rows = rowsOf(m, kind);
@@ -425,13 +522,29 @@ function main(): void {
         }
       });
       news.sort((a, b) => a.t - b.t || a.order - b.order || a.index - b.index);
-      groupSubs(m, news).forEach((g, order) => fresh.push({ t: g.t, order, alert: g.alert }));
+      const grouped = groupSubs(m, news);
+      if (cfg?.phaseAlerts && from !== undefined && from !== m.phase && m.phase !== "pre") {
+        // A phase that starts play comes before the poll's events, one that stops it after them.
+        const now = eventTime(m, m.clock);
+        const start = PLAYING.has(m.phase) && from !== "suspended" && from !== "delayed";
+        const times = grouped.map((g) => g.t);
+        const t = start ? Math.min(now, ...times) : Math.max(now, ...times);
+        // One that comes first shows the score before this poll's goals, which are announced after it.
+        const h = m.goals.slice(0, goalsBefore).filter((x) => x.team === m.home.id).length;
+        const before: Match = { ...m, home: { ...m.home, score: h }, away: { ...m.away, score: goalsBefore - h } };
+        const alert: Alert = { match: start ? before : m, kind: "phase", group: [], from };
+        if (start) fresh.push({ t, order: -1, alert });
+        grouped.forEach((g, order) => fresh.push({ t: g.t, order, alert: g.alert }));
+        if (!start) fresh.push({ t, order: grouped.length, alert });
+      } else {
+        grouped.forEach((g, order) => fresh.push({ t: g.t, order, alert: g.alert }));
+      }
       for (const kind of KINDS) {
         if (kind !== "sub" || !hold) seen[kind].set(m.id, rowsOf(m, kind).length);
       }
     }
     // Forget matches no longer followed, so the maps stay as small as the match list.
-    for (const map of [...KINDS.map((kind) => seen[kind]), lastSubs]) {
+    for (const map of [...KINDS.map((kind) => seen[kind]), lastSubs, lastPhase]) {
       map.forEach((_, id) => {
         if (!matches.some((m) => m.id === id)) map.delete(id);
       });
@@ -560,7 +673,9 @@ function main(): void {
       }
       return replay.matches();
     }
-    const picked = pick(await gather(c), c.max);
+    // Matches live at the last poll: one that has ended since stays a poll more, for its full time.
+    const wasLive = new Set(matches.filter((m) => m.state === "in").map((m) => m.id));
+    const picked = pick(await gather(c), c.max, wasLive);
     if (c.subs) {
       for (const m of picked) await withSubs(m, false);
       subs.retain(picked.map((m) => m.id));
