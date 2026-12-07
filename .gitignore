@@ -15,3 +15,6 @@ dist
 .idea
 .DS_Store
 *.sw?
+
+# The catalog accepts exactly one lock file, package-lock.json
+bun.lock
