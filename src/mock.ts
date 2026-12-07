@@ -26,12 +26,14 @@ export class MockSource {
     const minute = Math.floor((Date.now() - this.t0) / 1000);
     return PLAN.map((goals, i) => {
       const m = minute - i * 20;
+      // Match minutes stand still for the 5 s of half-time, so events go by the clock, not by m.
+      const played = m < 50 ? Math.min(m, 45) : m - 5;
       const [h, a] = [TEAMS[i * 2], TEAMS[i * 2 + 1]];
       const home = { ...h, score: 0 };
       const away = { ...a, score: 0 };
       const scored: MatchEvent[] = [];
       for (const [gm, side, scorer] of goals) {
-        if (gm > m) continue;
+        if (gm > played) continue;
         (side === 0 ? home : away).score++;
         scored.push({ team: side === 0 ? h.id : a.id, label: `${scorer} ${gm}'` });
       }
@@ -41,7 +43,7 @@ export class MockSource {
       if (m < 0) [state, phase, clock] = ["pre", "pre", ""];
       else if (m >= 95) [state, phase, clock] = ["post", "ft", "FT"];
       else if (m >= 45 && m < 50) [phase, clock] = ["ht", "HT"];
-      const upTo = (events: MatchEvent[]) => events.filter((e) => eventMinute(e.label) <= m);
+      const upTo = (events: MatchEvent[]) => events.filter((e) => eventMinute(e.label) <= played);
       return {
         id: `mock${i}`,
         home,
@@ -57,7 +59,7 @@ export class MockSource {
         reds: i === 0 ? upTo([{ team: h.id, label: "Kowalski 17'" }]) : [],
         yellows: i === 0 ? upTo([{ team: h.id, label: "Kowalski 9'" }, { team: a.id, label: "Moreno 31'" }]) : [],
         // Listed five minutes late, as ESPN may: it is announced a poll after it first shows.
-        subs: i === 0 && m >= 65 ? [{ team: a.id, label: "Okafor for Silva 60'" }] : [],
+        subs: i === 0 && played >= 65 ? [{ team: a.id, label: "Okafor for Silva 60'" }] : [],
       };
     });
   }
