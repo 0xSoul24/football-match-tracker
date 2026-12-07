@@ -1,7 +1,7 @@
 {
   "name": "match-tracker",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Follows your team's matches live on the BUSY Bar. The score, match clock and events appear on the Bar itself, so you don't need your phone open on a second screen.",
   "author": "0xSoul",
   "license": "MIT",
