@@ -105,7 +105,7 @@
     "priority": {
       "type": "integer",
       "label": "Priority",
-      "description": "Draw priority. Built-in apps run at 10 and a BUSY session at 90, so by default the scores give way to a session and come back after it.",
+      "description": "Draw priority. Built-in apps run at 10 and a BUSY session at 90, so by default the scores give way to a session and come back after it; at 90 or higher they stay on screen over it.",
       "default": 50,
       "min": 1,
       "max": 100,

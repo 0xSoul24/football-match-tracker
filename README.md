@@ -1,10 +1,10 @@
 # Football Match Tracker
 
-Follows your team's matches live on the BUSY Bar: score, clock and events, with no phone on a second screen.
+Follows your team's matches live on the BUSY Bar: score, clock and events.
 
 ## What you see
 
-- **During a match:** a shield in each team's colours, the score alternating every 2 seconds with the team codes (e.g. BAR-RMA), and the minute with a blinking live dot, or HT, ET HT, *Pens 4-2*. Red and yellow marks by each shield, with a count past one.
+- **During a match:** a shield in each team's colours, the score alternating every 2 s with the team codes (e.g. BAR-RMA), and the minute with a blinking live dot, or HT, ET HT, *Pens 4-2*. Red and yellow marks by each shield, with a count past one.
 - **Before kick-off:** the kick-off time, with the day if it is not today, e.g. *Sat 15:00*.
 - **After the match:** the final score and FT, with the date for older days.
 
@@ -21,7 +21,7 @@ When something happens, an alert interrupts the scoreboard, with a sound and the
 
 ## Controls
 
-- **Wheel:** browse AUTO and each match; 3 seconds after the last turn, rotation carries on from the match on screen.
+- **Wheel:** browse AUTO and each match; 3 s after the last turn, rotation resumes from the match on screen.
 - **OK:** pick the match shown. It stays on screen and is the only one that alerts. Pick AUTO to rotate and alert for every match again.
 - **BACK:** skips the alerts playing, then leaves browsing, then quits.
 
@@ -41,11 +41,11 @@ Changes apply the next time the app starts.
 - **Demo:** two simulated matches, a match minute per second.
 - **Date:** one day instead of today, as YYYYMMDD.
 - **Replay:** play back a finished match, chosen with Date, Teams and Leagues.
-- **Priority:** 1 to 100, default 50. A BUSY session runs at 90, so scores give way to it.
+- **Priority:** 1 to 100. 50 (the default) gives way to a BUSY session, and the scores come back when it ends. 90 or higher keeps scores and alerts on screen over a running session.
 
 ## Data and privacy
 
-- Scores and events come from ESPN's unofficial, undocumented API, with no key or account. ESPN can change or withdraw it at any time.
+- Scores and events come from ESPN's unofficial, undocumented API. ESPN can change or end it at any time.
 - Subs come from team rosters, a moment after other events.
 - Leagues are capped at 10 matches a day, with no "all leagues" option: the Bar has too little memory.
 - The app sends no personal data, stores nothing on the Bar and shows no club logos.
@@ -53,8 +53,8 @@ Changes apply the next time the app starts.
 
 ## Without a connection
 
-- **Connecting...** or **No Wi-Fi:** the app waits for Wi-Fi, then asks ESPN again.
-- **ESPN unavailable:** ESPN did not answer; the app retries, waiting longer each time, up to 10 minutes. Scores already loaded stay on screen.
+- **Connecting...** or **No Wi-Fi:** the app waits for Wi-Fi, then retries.
+- **ESPN unavailable:** ESPN did not answer; the app retries with a growing wait, up to 10 minutes. Scores already loaded stay on screen.
 - **No matches:** nothing for your teams and leagues on that day.
 
 ## Source
